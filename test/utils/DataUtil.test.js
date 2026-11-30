@@ -6421,42 +6421,6 @@ describe('DataUtil', () => {
       expect(resultWithDSTAdjust[1].normalTime).to.equal(moment.utc(endpoints[0]).add(4, 'hours').valueOf());
       expect(resultWithDSTAdjust[1].normalEnd).to.equal(moment.utc(endpoints[0]).add(7, 'hours').valueOf());
     });
-
-    it('should optionally extend to the end of the day for endpoints offset from midnight', () => {
-      // 2 days from 16:00 EST: touches Feb 1, Feb 2 and the morning of Feb 3
-      const endpoints = [
-        '2018-02-01T21:00:00.000Z',
-        '2018-02-03T21:00:00.000Z',
-      ];
-
-      initDataUtil(defaultData);
-      dataUtil.query(createQuery({
-        endpoints,
-        timePrefs: { timezoneAware: true, timezoneName: 'US/Eastern' },
-      }));
-
-      dataUtil.activeEndpoints = dataUtil.endpoints.current;
-      const range = dataUtil.activeEndpoints.range;
-
-      const resultWithoutExtend = dataUtil.getFillData(range);
-      expect(resultWithoutExtend).to.be.an('array').and.have.lengthOf(16);
-      expect(resultWithoutExtend[0].normalTime).to.equal(Date.parse('2018-02-01T05:00:00.000Z')); // Feb 1 00:00 EST
-      expect(_.last(resultWithoutExtend).normalEnd).to.equal(Date.parse('2018-02-03T05:00:00.000Z')); // Feb 3 00:00 EST
-
-      const resultWithExtend = dataUtil.getFillData(range, { extendToEndOfDay: true });
-      expect(resultWithExtend).to.be.an('array').and.have.lengthOf(24);
-      expect(resultWithExtend[0].normalTime).to.equal(Date.parse('2018-02-01T05:00:00.000Z')); // Feb 1 00:00 EST
-      expect(_.last(resultWithExtend).normalEnd).to.equal(Date.parse('2018-02-04T05:00:00.000Z')); // Feb 4 00:00 EST
-    });
-
-    it('should not change the fill data for midnight-aligned endpoints when extending to the end of the day', () => {
-      initDataUtil(defaultData);
-      dataUtil.query(defaultQuery);
-
-      const endpoints = _.map(dayEndpoints, Date.parse);
-
-      expect(dataUtil.getFillData(endpoints, { extendToEndOfDay: true })).to.eql(dataUtil.getFillData(endpoints));
-    });
   });
 
   describe('getMetaData', () => {
