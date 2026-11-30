@@ -738,8 +738,8 @@ export class AggregationUtil {
   postProcessStatsBy24hPeriodAggregations = () => () => {
     const processedData = {};
 
-    // A range that spans a clock change is an hour longer or shorter than its number of periods
-    const activeRangePeriods = _.map(_.range(Math.round(this.initialActiveEndpoints.days || 0)), (val, index) => ([
+    const numberOfDays = Math.round(this.initialActiveEndpoints.days || 0);
+    const activeRangePeriods = _.map(_.range(numberOfDays), (val, index) => ([
       moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index + 1, 'days').valueOf(),
       moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index, 'days').valueOf(),
     ]));
@@ -754,8 +754,9 @@ export class AggregationUtil {
 
       this.dataUtil.filter.byEndpoints(this.dataUtil.activeEndpoints.range);
 
-      // Fetch the stats with endpoints and activeDays set for the period
-      processedData[moment.utc(start).toISOString()] = {
+      const dateKey = moment.utc(start).toISOString();
+
+      processedData[dateKey] = {
         start,
         end,
         stats: this.dataUtil.getStats(this.dataUtil.stats),
