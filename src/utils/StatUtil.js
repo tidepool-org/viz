@@ -82,18 +82,11 @@ export class StatUtil {
     if (rawBgData.length < 2) {
       bg24hPeriodsWorn = rawBgData.length;
     } else {
-      // Count the 24-hour periods containing data, aligned to the start of the queried range, so
-      // that a range offset from midnight counts periods rather than the calendar dates the data
-      // touches. A range starting at midnight, or no range at all, counts calendar days.
       const timezone = getTimezoneFromTimePrefs(this.timePrefs);
-      const [rangeStart] = this.endpoints || [];
+      const periodStart = this.endpoints[0] || moment.utc(oldestDatum.time).tz(timezone).startOf('day').valueOf();
 
-      const periodStart = _.isFinite(rangeStart) && rangeStart > 0
-        ? moment.utc(rangeStart).tz(timezone)
-        : moment.utc(oldestDatum.time).tz(timezone).startOf('day');
-
-      const newestDatumPeriodIdx = Math.floor(moment.utc(newestDatum.time).tz(timezone).diff(periodStart, 'days', true));
-      const oldestDatumPeriodIdx = Math.floor(moment.utc(oldestDatum.time).tz(timezone).diff(periodStart, 'days', true));
+      const newestDatumPeriodIdx = moment.utc(newestDatum.time).tz(timezone).diff(periodStart, 'days');
+      const oldestDatumPeriodIdx = moment.utc(oldestDatum.time).tz(timezone).diff(periodStart, 'days');
 
       bg24hPeriodsWorn = newestDatumPeriodIdx - oldestDatumPeriodIdx + 1;
     }

@@ -90,9 +90,6 @@ export const calculateCGMDataSufficiency = (data = {}) => {
     };
   }
 
-  // The 24-hour periods with CGM data, oldest first. Periods without data can never count toward
-  // sufficiency, so only these need assessing. Periods are treated as having no data if the query
-  // did not request `statsBy24hPeriod`.
   const cgmPeriods = _.sortBy(
     _.filter(_.values(statsBy24hPeriod), ({ stats }) => stats?.sensorUsage?.count > 0),
     'start'
