@@ -602,10 +602,6 @@ export class AggregationUtil {
     const datesWithData = _.map(data, 'key');
     const processedData = {};
 
-    // Data is keyed by calendar date, so that consumers drawing midnight-to-midnight days (such as
-    // the AGP daily glucose profiles) receive each day's data, even when the range is offset from
-    // midnight. The dates in the active range are the group keys we already have. Each one is
-    // trimmed to the range, so the first and last days of an offset range are partial.
     const [rangeStart, rangeEnd] = this.initialActiveEndpoints.range;
     const activeRangeDates = this.initialActiveEndpoints.days ? _.reverse([...datesWithData]) : [];
 
@@ -613,9 +609,8 @@ export class AggregationUtil {
       if (_.includes(datesWithData, date)) {
         const dataForDay = _.find(data, { key: date });
 
-        // A day ends at the next date's midnight. Adding a day to its start would instead land an
-        // hour early where a clock change skips that midnight.
         const nextDate = moment.utc(date).add(1, 'day').format('YYYY-MM-DD');
+
         const dayStart = moment.tz(date, this.timezoneName).valueOf();
         const dayEnd = moment.tz(nextDate, this.timezoneName).valueOf();
 
@@ -627,7 +622,10 @@ export class AggregationUtil {
 
         // Set the endpoints to filter current data for day
         this.dataUtil.activeEndpoints = {
-          range: [_.max([dayStart, rangeStart]), _.min([dayEnd, rangeEnd])],
+          range: [
+            _.max([dayStart, rangeStart]), // midnight OR report start time if first slice
+            _.min([dayEnd, rangeEnd]), // midnight OR report end time if last slice
+          ],
           days: 1,
           activeDays: 1,
         };
