@@ -6265,7 +6265,7 @@ describe('DataUtil', () => {
     });
 
     it('should generate and return requested aggregations passed in as string', () => {
-      const result = dataUtil.getAggregationsByDate('basals, boluses, fingersticks, siteChanges, dataByDate, statsByDate');
+      const result = dataUtil.getAggregationsByDate('basals, boluses, fingersticks, siteChanges, dataByDate, statsByDate, statsBy24hPeriod');
 
       expect(result.basals).to.be.an('object').and.include.keys(['basal', 'automatedSuspend']);
       expect(result.boluses).to.be.an('object').and.include.keys(['summary', 'byDate']);
@@ -6273,10 +6273,11 @@ describe('DataUtil', () => {
       expect(result.siteChanges).to.be.an('object').and.include.keys(['byDate']);
       expect(result.dataByDate['2018-01-31']).to.be.an('object').and.include.keys(['smbg']);
       expect(result.statsByDate['2018-01-31']).to.be.an('object').and.include.keys(['averageGlucose', 'timeInRange']);
+      expect(result.statsBy24hPeriod['2018-01-31T00:00:00.000Z'].stats).to.be.an('object').and.include.keys(['averageGlucose', 'timeInRange']);
     });
 
     it('should generate and return requested aggregations passed in as array', () => {
-      const result = dataUtil.getAggregationsByDate(['basals', 'boluses', 'fingersticks', 'siteChanges', 'dataByDate', 'statsByDate']);
+      const result = dataUtil.getAggregationsByDate(['basals', 'boluses', 'fingersticks', 'siteChanges', 'dataByDate', 'statsByDate', 'statsBy24hPeriod']);
 
       expect(result.basals).to.be.an('object').and.include.keys(['basal', 'automatedSuspend']);
       expect(result.boluses).to.be.an('object').and.include.keys(['summary', 'byDate']);
@@ -6284,6 +6285,7 @@ describe('DataUtil', () => {
       expect(result.siteChanges).to.be.an('object').and.include.keys(['byDate']);
       expect(result.dataByDate['2018-01-31']).to.be.an('object').and.include.keys(['smbg']);
       expect(result.statsByDate['2018-01-31']).to.be.an('object').and.include.keys(['averageGlucose', 'timeInRange']);
+      expect(result.statsBy24hPeriod['2018-01-31T00:00:00.000Z'].stats).to.be.an('object').and.include.keys(['averageGlucose', 'timeInRange']);
     });
 
     it('should update matchedDevices metadata if `matchDevices` is true', () => {

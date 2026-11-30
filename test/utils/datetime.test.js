@@ -298,6 +298,24 @@ describe('datetime', () => {
     });
   });
 
+  describe('formatDataDateRange', () => {
+    it('should format a date range in the provided timezone', () => {
+      const start = Date.parse('2017-12-01T08:02:00.000Z');
+      const end = Date.parse('2017-12-10T18:22:00.000Z');
+
+      const out = datetime.formatDataDateRange(start, end, { timezone: 'US/Pacific' });
+      expect(out).to.equal('Dec 1 12:02 AM - Dec 10, 2017 10:22 AM');
+    });
+
+    it('should properly format a range with with start and end dates in different years', () => {
+      const start = Date.parse('2017-12-01T00:02:00.000Z');
+      const end = Date.parse('2018-01-10T10:22:00.000Z');
+
+      const out = datetime.formatDataDateRange(start, end);
+      expect(out).to.equal('Dec 1, 2017 12:02 AM - Jan 10, 2018 10:22 AM');
+    });
+  });
+
   describe('formatCurrentDate', () => {
     let clock;
 
