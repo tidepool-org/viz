@@ -224,10 +224,19 @@ class AGPPrintView extends PrintView {
       : t('{{bg24hPeriodsWorn}} Days', { bg24hPeriodsWorn });
 
     if (bg24hPeriodsWorn >= 1) {
-      reportDaysText += `: ${bg24hPeriodsWorn === 1
-        ? moment.utc(newestDatum?.time - getOffset(newestDatum?.time, this.timezone) * MS_IN_MIN).format('MMMM D, YYYY')
-        : formatDataDateRange(oldestDatum?.time, newestDatum?.time, { timezone: this.timezone })
-      }`;
+      let dateRangeText = '';
+
+      if (bg24hPeriodsWorn === 1) {
+        dateRangeText = moment.utc(newestDatum?.time - getOffset(newestDatum?.time, this.timezone) * MS_IN_MIN).format('MMMM D, YYYY');
+      } else if (section.bgSource === CGM_DATA_KEY) {
+        // A CGM AGP report can cover partial days
+        dateRangeText = formatDataDateRange(oldestDatum?.time, newestDatum?.time, { timezone: this.timezone });
+      } else {
+        // A BGM AGP report covers whole calendar days
+        dateRangeText = this.getDateRange(oldestDatum?.time, newestDatum?.time, undefined, '', 'MMMM');
+      }
+
+      reportDaysText += `: ${dateRangeText}`;
     }
 
     const renderInfoRow = (mainText, subTextLabel, subText, underline = true) => {

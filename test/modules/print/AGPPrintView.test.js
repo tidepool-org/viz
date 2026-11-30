@@ -306,6 +306,19 @@ describe('AGPPrintView', () => {
     it('should render the sensor usage', () => {
       sinon.assert.calledWithMatch(Renderer.doc.text, 'Time CGM Active: 98.4%');
     });
+
+    context('BGM Report', () => {
+      beforeEach(() => {
+        doc = new Doc({ margin: MARGIN });
+        Renderer = createRenderer(smbgAGPData);
+        Renderer.renderReportInfo();
+      });
+
+      it('should render the report date range without the time of day of each bound', () => {
+        sinon.assert.calledWithMatch(Renderer.doc.text, '14 Days: March 3 - March 16, 2023');
+        sinon.assert.neverCalledWithMatch(Renderer.doc.text, '12:02 AM');
+      });
+    });
   });
 
   describe('renderGlucoseMetrics', () => {
