@@ -28,7 +28,7 @@ import PrintView from './PrintView';
 import { calculateBasalPath, getBasalSequencePaths } from '../render/basal';
 import getBolusPaths from '../render/bolus';
 import { getBasalPathGroups, getBasalPathGroupType } from '../../utils/basal';
-import { getPumpVocabulary } from '../../utils/device';
+import { getPumpVocabulary, manufacturerKey } from '../../utils/device';
 import { formatDatum, getStatDefinition, statFormats } from '../../utils/stat';
 import {
   classifyBgValue,
@@ -61,6 +61,7 @@ import {
 import {
   ALARM,
   AUTOMATED_DELIVERY,
+  DIY_LOOP,
   EVENT_HEALTH,
   EVENT_NOTES,
   EVENT_PHYSICAL_ACTIVITY,
@@ -69,8 +70,16 @@ import {
   PHYSICAL_ACTIVITY,
   PREPRANDIAL,
   SCHEDULED_DELIVERY,
+  SITE_CHANGE,
+  SITE_CHANGE_CANNULA,
+  SITE_CHANGE_RESERVOIR,
+  SITE_CHANGE_TUBING,
   SLEEP,
+  TIDEPOOL_LOOP,
+  TWIIST_LOOP,
 } from '../../utils/constants';
+
+import { getSiteChangeSource, getSiteChangeSourceLabel } from '../../utils/basics/data';
 
 import {
   processBasalRange,
@@ -90,6 +99,49 @@ const eventImages = {
   [EVENT_NOTES]: 'images/event-notes.png',
 };
 
+// Site-change sprites. Loop uses the loop-tubing variant, twiist the
+// twiist-cassette variant; manufacturer variants keyed `<manufacturer>_<subtype>`.
+const siteChangeImages = {
+  [SITE_CHANGE_CANNULA]: 'images/sitechange-cannula.png',
+  [SITE_CHANGE_RESERVOIR]: 'images/sitechange-reservoir.png',
+  [SITE_CHANGE_TUBING]: 'images/sitechange-tubing.png',
+  [`${manufacturerKey(TIDEPOOL_LOOP)}_${SITE_CHANGE_TUBING}`]: 'images/sitechange-loop-tubing.png',
+  [`${manufacturerKey(DIY_LOOP)}_${SITE_CHANGE_TUBING}`]: 'images/sitechange-loop-tubing.png',
+  [`${manufacturerKey(TWIIST_LOOP)}_${SITE_CHANGE_RESERVOIR}`]: 'images/sitechange-twiist-cassette.png',
+};
+
+// Resolve a deviceEvent to a SITE_CHANGE_* subtype. Daily data records site
+// changes as subType `reservoirChange` or `prime` (+ `primeTarget`); also
+// tolerate the already-keyed subTypes and boolean `tags`.
+function getSiteChangeSubType(d) {
+  if (d.subType === SITE_CHANGE_RESERVOIR) return SITE_CHANGE_RESERVOIR;
+  if (d.subType === 'prime' && d.primeTarget === 'cannula') return SITE_CHANGE_CANNULA;
+  if (d.subType === 'prime' && d.primeTarget === 'tubing') return SITE_CHANGE_TUBING;
+  if (_.includes([SITE_CHANGE_CANNULA, SITE_CHANGE_TUBING, SITE_CHANGE_RESERVOIR], d.subType)) return d.subType;
+  if (_.get(d, 'tags.reservoirChange')) return SITE_CHANGE_RESERVOIR;
+  if (_.get(d, 'tags.cannulaPrime')) return SITE_CHANGE_CANNULA;
+  if (_.get(d, 'tags.tubingPrime')) return SITE_CHANGE_TUBING;
+  return null;
+}
+
+// Loop/twiist fall back to the base icon when no variant exists.
+function getSiteChangeImage(subType, manufacturer) {
+  return siteChangeImages[`${manufacturerKey(manufacturer)}_${subType}`] || siteChangeImages[subType];
+}
+
+const SITE_CHANGE_DEDUP_WINDOW_MS = 5 * MS_IN_MIN;
+
+// Site changes within 5 minutes of one another count as the same change; keep only
+// the first (sorted by time), so at most one icon prints per 5-minute window.
+function dedupeSiteChangesWithinWindow(siteChanges) {
+  const sorted = _.sortBy(siteChanges, 'normalTime');
+  return _.reduce(sorted, (kept, d) => {
+    const last = _.last(kept);
+    if (!last || (d.normalTime - last.normalTime) >= SITE_CHANGE_DEDUP_WINDOW_MS) kept.push(d);
+    return kept;
+  }, []);
+}
+
 class DailyPrintView extends PrintView {
   constructor(doc, data, opts) {
     super(doc, data, opts);
@@ -107,6 +159,10 @@ class DailyPrintView extends PrintView {
       d => !!d.tags?.alarm
     );
 
+    // The site-change subtype the clinician selected (defaulted per manufacturer),
+    // so the daily charts show the matching site-change icon.
+    this.siteChangeSource = getSiteChangeSource(this.patient, this.manufacturer);
+
     const deviceLabels = getPumpVocabulary(this.manufacturer);
 
     this.basalGroupLabels = {
@@ -119,8 +175,6 @@ class DailyPrintView extends PrintView {
       [PHYSICAL_ACTIVITY]: deviceLabels[PHYSICAL_ACTIVITY],
       [PREPRANDIAL]: deviceLabels[PREPRANDIAL],
     };
-
-    this.legendItems = this.getLegendItems();
 
     this.bgAxisFontSize = 5;
     this.carbsFontSize = 5.5;
@@ -141,6 +195,8 @@ class DailyPrintView extends PrintView {
     this.interruptedLineThickness = 0.5;
     this.smbgRadius = 3;
     this.triangleHeight = 1.25;
+
+    this.legendItems = this.getLegendItems();
 
     const undelivered = '#B2B2B2';
 
@@ -257,6 +313,28 @@ class DailyPrintView extends PrintView {
   }
 
   getLegendItems() {
+    // One legend item per distinct device icon and label printed anywhere in the
+    // document, so a document spanning two pumps shows each device's icon and its
+    // own site-change name.
+    const siteChangeLegendItems = this.siteChangeSource
+      ? _.uniqBy(_.flatMap(this.aggregationsByDate.dataByDate, dateData => _.map(
+        dedupeSiteChangesWithinWindow(_.filter(
+          dateData.deviceEvent || [],
+          d => getSiteChangeSubType(d) === this.siteChangeSource
+        )),
+        d => {
+          const source = manufacturerKey(d.source) === 'carelink' ? 'medtronic' : manufacturerKey(d.source);
+
+          return {
+            type: SITE_CHANGE,
+            show: true,
+            image: getSiteChangeImage(this.siteChangeSource, source),
+            labels: _.split(getSiteChangeSourceLabel(this.siteChangeSource, source), /\s+/),
+          };
+        }
+      )), item => `${item.image}|${_.join(item.labels, ' ')}`)
+      : [];
+
     const legendItems = [
       {
         type: 'cbg',
@@ -356,6 +434,7 @@ class DailyPrintView extends PrintView {
         ),
         labels: [t('Note')],
       },
+      ...siteChangeLegendItems,
       {
         type: 'alarms',
         show: this.hasAlarms,
@@ -1261,6 +1340,30 @@ class DailyPrintView extends PrintView {
       });
     });
 
+    // Site changes matching the selected subtype, alongside the other events. The
+    // icon comes from each datum's own source, so a day fed by two uploads prints
+    // both devices' icons, as the Daily plot does.
+    if (this.siteChangeSource) {
+      const siteChanges = dedupeSiteChangesWithinWindow(
+        _.filter(deviceEvent, d => getSiteChangeSubType(d) === this.siteChangeSource)
+      );
+
+      _.each(siteChanges, siteChange => {
+        const siteChangeImage = getSiteChangeImage(this.siteChangeSource, siteChange.source);
+        if (!siteChangeImage) return;
+
+        const siteChangeX = xScale(siteChange.normalTime) - this.eventRadius;
+
+        this.doc
+          .circle(siteChangeX + this.eventRadius, eventY + this.eventRadius, this.eventRadius + 1)
+          .fill('white');
+
+        this.doc.image(siteChangeImage, siteChangeX, eventY, {
+          width: this.eventRadius * 2,
+        });
+      });
+    }
+
     return this;
   }
 
@@ -1606,14 +1709,17 @@ class DailyPrintView extends PrintView {
       carbsDeleted: this.carbRadius,
       [EVENT_PHYSICAL_ACTIVITY]: this.eventRadius * 2,
       [EVENT_NOTES]: this.eventRadius * 2,
+      [SITE_CHANGE]: this.eventRadius * 2,
       [EVENT_HEALTH]: this.eventRadius * 2,
       alarms: this.eventRadius * 2,
     };
 
-    // Function to calculate item width
-    const getItemWidth = (item) => {
+    // Function to calculate item width. Rows after the first render labels joined
+    // onto a single line, so measure their combined width.
+    const getItemWidth = (item, singleLine) => {
       const iconWidth = iconWidths[item.type] ?? 0;
-      const maxLabelWidth = _.max(_.map(item.labels, label => this.doc.widthOfString(label))) || 0;
+      const labels = singleLine ? [item.labels.join(' ')] : item.labels;
+      const maxLabelWidth = _.max(_.map(labels, label => this.doc.widthOfString(label))) || 0;
       return iconWidth + 4 + maxLabelWidth;
     };
 
@@ -1623,7 +1729,7 @@ class DailyPrintView extends PrintView {
     let currentRowWidth = 0;
 
     _.each(this.legendItems, item => {
-      const itemWidth = getItemWidth(item);
+      const itemWidth = getItemWidth(item, legendRows.length > 0);
       const nextItemWidth = currentRowWidth + (currentRow.length > 0 ? itemGap : 0) + itemWidth;
 
       if (currentRow.length === 0 || nextItemWidth <= availableWidth) {
@@ -1633,7 +1739,7 @@ class DailyPrintView extends PrintView {
         // Start new row
         legendRows.push(currentRow);
         currentRow = [item];
-        currentRowWidth = itemWidth;
+        currentRowWidth = getItemWidth(item, true);
       }
     });
 
@@ -1661,9 +1767,14 @@ class DailyPrintView extends PrintView {
       ? firstRowHeight
       : subsequentRowHeight));
 
+    // With three or more rows, lift the second row into the first row's bottom padding
+    // so the subsequent rows' taller icons don't crowd one another
+    const subsequentRowShift = legendRows.length > 2 ? legendYPadding : 0;
+    const subsequentRowsTop = legendTop + firstRowHeight - subsequentRowShift;
+
     const rowVerticalMiddles = _.map(legendRows, (row, rowIndex) => (rowIndex === 0
       ? legendTop + firstRowHeight * 0.5
-      : legendTop + firstRowHeight + ((rowIndex - 1) * subsequentRowHeight) + (subsequentRowHeight * 0.5)));
+      : subsequentRowsTop + ((rowIndex - 1) * (subsequentRowHeight + subsequentRowShift)) + (subsequentRowHeight * 0.5)));
 
     this.doc.lineWidth(1)
       .rect(this.margins.left, legendTop, this.width, legendHeight)
@@ -2085,6 +2196,16 @@ class DailyPrintView extends PrintView {
 
           case EVENT_NOTES: {
             this.doc.image(eventImages[EVENT_NOTES], cursor, rowVerticalMiddle - this.eventRadius, {
+              width: this.eventRadius * 2,
+            });
+
+            cursor += this.eventRadius * 2;
+            cursor = renderLabels(item, cursor, rowIndex);
+            break;
+          }
+
+          case SITE_CHANGE: {
+            this.doc.image(item.image, cursor, rowVerticalMiddle - this.eventRadius, {
               width: this.eventRadius * 2,
             });
 

@@ -3,17 +3,22 @@ import PropTypes from 'prop-types';
 import React, { PureComponent } from 'react';
 import { connect } from 'react-redux';
 
-import { MGDL_UNITS, MMOLL_UNITS } from '../../../utils/constants';
+import { MGDL_UNITS, MMOLL_UNITS, SUPPORTED_NON_TANDEM_PUMPS } from '../../../utils/constants';
 import NonTandem from '../NonTandem';
 import Tandem from '../Tandem';
 
 export class PumpSettingsContainer extends PureComponent {
   static propTypes = {
     bgUnits: PropTypes.oneOf([MGDL_UNITS, MMOLL_UNITS]).isRequired,
+    copyAsTextMetadata: PropTypes.shape({
+      diagnosisTypeLabel: PropTypes.string,
+      patientTags: PropTypes.array,
+      sites: PropTypes.array,
+    }),
     copySettingsClicked: PropTypes.func.isRequired,
-    manufacturerKey: PropTypes.oneOf(
-      ['animas', 'carelink', 'insulet', 'medtronic', 'tandem', 'microtech', 'diy loop', 'trio', 'tidepool loop', 'twiist']
-    ).isRequired,
+    manufacturerKey: PropTypes.oneOf(['tandem', ...SUPPORTED_NON_TANDEM_PUMPS]).isRequired,
+    metaData: PropTypes.object,
+    patient: PropTypes.object,
     // see more specific schema in NonTandem and Tandem components!
     pumpSettings: PropTypes.shape({
       activeSchedule: PropTypes.string.isRequired,
@@ -46,35 +51,43 @@ export class PumpSettingsContainer extends PureComponent {
     }
     const {
       bgUnits,
+      copyAsTextMetadata,
       copySettingsClicked,
       manufacturerKey,
+      metaData,
+      patient,
       pumpSettings,
       timePrefs,
       toggleSettingsSection,
     } = this.props;
-    const supportedNonTandemPumps = ['animas', 'carelink', 'insulet', 'medtronic', 'microtech', 'diy loop', 'trio', 'tidepool loop', 'twiist'];
     const toggleFn = _.partial(toggleSettingsSection, manufacturerKey);
 
     if (manufacturerKey === 'tandem') {
       return (
         <Tandem
           bgUnits={bgUnits}
+          copyAsTextMetadata={copyAsTextMetadata}
           copySettingsClicked={copySettingsClicked}
           deviceKey={manufacturerKey}
+          metaData={metaData}
           openedSections={settingsState[manufacturerKey]}
+          patient={patient}
           pumpSettings={pumpSettings}
           timePrefs={timePrefs}
           toggleProfileExpansion={toggleFn}
           user={user}
         />
       );
-    } else if (_.includes(supportedNonTandemPumps, manufacturerKey)) {
+    } else if (_.includes(SUPPORTED_NON_TANDEM_PUMPS, manufacturerKey)) {
       return (
         <NonTandem
           bgUnits={bgUnits}
+          copyAsTextMetadata={copyAsTextMetadata}
           copySettingsClicked={copySettingsClicked}
           deviceKey={manufacturerKey}
+          metaData={metaData}
           openedSections={settingsState[manufacturerKey]}
+          patient={patient}
           pumpSettings={pumpSettings}
           timePrefs={timePrefs}
           toggleBasalScheduleExpansion={toggleFn}

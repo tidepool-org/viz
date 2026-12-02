@@ -27,6 +27,7 @@ import DailyPrintView from './DailyPrintView';
 import BgLogPrintView from './BgLogPrintView';
 import SettingsPrintView from './SettingsPrintView';
 import AGPPrintView from './AGPPrintView';
+import TagsAndSitesPrintView from './TagsAndSitesPrintView';
 import PrescriptionPrintView from './PrescriptionPrintView';
 import { base64ToArrayBuffer, waitForData } from '../print/pdfkitHelpers';
 
@@ -50,6 +51,7 @@ export const utils = {
   SettingsPrintView,
   PrescriptionPrintView,
   AGPPrintView,
+  TagsAndSitesPrintView,
 };
 
 /**
@@ -66,6 +68,8 @@ export const utils = {
 export function createPrintView(type, data, opts, doc) {
   const {
     patient,
+    patientTags = [],
+    sites = [],
     svgDataURLS,
   } = opts;
 
@@ -81,6 +85,8 @@ export function createPrintView(type, data, opts, doc) {
     height: constants.HEIGHT,
     margins: constants.MARGINS,
     patient,
+    patientTags,
+    sites,
     smallFontSize: constants.SMALL_FONT_SIZE,
     svgDataURLS: svgDataURLS?.[type],
     width: constants.WIDTH,
@@ -111,6 +117,14 @@ export function createPrintView(type, data, opts, doc) {
 
       renderOpts = _.assign(renderOpts, {
         title: t('BG Log'),
+      });
+      break;
+
+    case 'tagsAndSites':
+      Renderer = utils.TagsAndSitesPrintView;
+
+      renderOpts = _.assign(renderOpts, {
+        title: t('Tags & Sites'),
       });
       break;
 
@@ -156,7 +170,9 @@ export function createPrintView(type, data, opts, doc) {
 export function createPrintPDFPackage(data, opts) {
   const {
     patient,
+    patientTags = [],
     pdfType = 'combined',
+    sites = [],
     basics = {},
     daily = {},
     bgLog = {},
@@ -171,7 +187,7 @@ export function createPrintPDFPackage(data, opts) {
 
   const pdfOpts = _.cloneDeep(opts);
 
-  return new Promise(async (resolve, reject) => {
+  const renderPDFPackage = async () => {
     const DocLib = typeof PDFDocument !== 'undefined' ? PDFDocument : utils.PDFDocument;
 
     /* NB: if you don't set the `margin` (or `margins` if not all are the same)
@@ -180,9 +196,20 @@ export function createPrintPDFPackage(data, opts) {
     */
     const doc = new DocLib({ autoFirstPage: false, bufferPages: true, margin: constants.MARGIN });
 
+    // The page belongs to the AGP report rather than standing on its own, so it needs an
+    // AGP section to follow as well as something to list.
+    const showTagsAndSites = (!agpCGM.disabled || !agpBGM.disabled)
+      && !(_.isEmpty(patientTags) && _.isEmpty(sites));
+
     if (pdfType === 'combined') {
       if (!agpCGM.disabled) await createPrintView('agpCGM', data.agpCGM, pdfOpts, doc).render();
       if (!agpBGM.disabled) await createPrintView('agpBGM', data.agpBGM, pdfOpts, doc).render();
+
+      if (showTagsAndSites) {
+        const agpData = agpBGM.disabled ? data.agpCGM : data.agpBGM;
+        createPrintView('tagsAndSites', _.pick(agpData, ['timePrefs', 'data.current.endpoints']), pdfOpts, doc).render();
+      }
+
       if (!basics.disabled) createPrintView('basics', data.basics, pdfOpts, doc).render();
       if (!daily.disabled) createPrintView('daily', data.daily, pdfOpts, doc).render();
       if (!bgLog.disabled) createPrintView('bgLog', data.bgLog, pdfOpts, doc).render();
@@ -202,20 +229,22 @@ export function createPrintPDFPackage(data, opts) {
 
     PrintView.renderPageNumbers(doc);
 
-    waitForData(doc)
-      .then(dataUrl => {
-        const byte = base64ToArrayBuffer(dataUrl);
-        const blob = new Blob([byte], { type: 'application/pdf' });
-        const pdf = {
-          blob,
-          url: URL.createObjectURL(blob),
-        };
-        return resolve(pdf);
-      })
-      .catch(error => reject(error));
-
+    // Listen for the document's data before ending it
+    const dataUrl = waitForData(doc);
     doc.end();
-  });
+
+    const byte = base64ToArrayBuffer(await dataUrl);
+    const blob = new Blob([byte], { type: 'application/pdf' });
+
+    return {
+      blob,
+      url: URL.createObjectURL(blob),
+    };
+  };
+
+  // An error thrown while rendering must reject the returned promise, so that the caller can
+  // handle it. Rendering inside an async promise executor would leave it unhandled instead.
+  return Promise.resolve(renderPDFPackage());
 }
 
 export default createPrintPDFPackage;

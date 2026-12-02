@@ -36,7 +36,7 @@ import { getBasalPathGroups } from '../../../src/utils/basal';
 import { formatDecimalNumber, formatBgValue } from '../../../src/utils/format';
 
 import Doc from '../../helpers/pdfDoc';
-import { MS_IN_HOUR, MMOLL_UNITS, DEFAULT_BG_BOUNDS, ADA_OLDER_HIGH_RISK_BG_BOUNDS } from '../../../src/utils/constants';
+import { MS_IN_HOUR, MS_IN_MIN, MMOLL_UNITS, DEFAULT_BG_BOUNDS, ADA_OLDER_HIGH_RISK_BG_BOUNDS, EVENT_NOTES, SITE_CHANGE, SITE_CHANGE_CANNULA, SITE_CHANGE_RESERVOIR, SITE_CHANGE_TUBING } from '../../../src/utils/constants';
 
 describe('DailyPrintView', () => {
   let Renderer;
@@ -123,10 +123,7 @@ describe('DailyPrintView', () => {
         { prop: 'gapBtwnSummaryAndChartAsPercentage', type: 'number' },
         { prop: 'rightEdge', type: 'number', value: Renderer.margins.left + Renderer.width },
         { prop: 'bottomEdge', type: 'number', value: Renderer.margins.top + Renderer.height },
-        { prop: 'patientInfoBox', type: 'object', value: {
-          width: 0,
-          height: 0,
-        } },
+        { prop: 'patientInfoBox', type: 'object', value: { height: 0 } },
         { prop: 'summaryArea', type: 'object', value: {
           rightEdge: opts.margins.left + opts.summaryWidthAsPercentage * Renderer.width,
           width: (opts.margins.left + opts.summaryWidthAsPercentage * Renderer.width)
@@ -482,6 +479,180 @@ describe('DailyPrintView', () => {
         ]);
         expect(_.map(legendItems, item => item.type)).to.include('override');
       });
+    });
+
+    it('should include the site change legend item when site changes are present', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'cannula', normalTime: 50, source: 'Tandem', tags: {} },
+            ],
+          },
+        },
+      };
+
+      const legendItems = Renderer.getLegendItems();
+      const itemIds = _.map(legendItems, item => item.type);
+      expect(itemIds).to.include(SITE_CHANGE);
+
+      const siteChangeItem = _.find(legendItems, item => item.type === SITE_CHANGE);
+      expect(siteChangeItem.labels).to.deep.equal(['Cannula', 'Fill']);
+      expect(siteChangeItem.image).to.equal('images/sitechange-cannula.png');
+    });
+
+    it('should label a twiist reservoir change with the pump\'s cassette change name', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_RESERVOIR;
+      Renderer.manufacturer = 'twiist';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'reservoirChange', normalTime: 50, source: 'twiist', tags: {} },
+            ],
+          },
+        },
+      };
+
+      const siteChangeItems = _.filter(Renderer.getLegendItems(), { type: SITE_CHANGE });
+      expect(siteChangeItems).to.have.lengthOf(1);
+      expect(siteChangeItems[0].labels).to.deep.equal(['Cassette', 'Change']);
+      expect(siteChangeItems[0].image).to.equal('images/sitechange-twiist-cassette.png');
+    });
+
+    it('should label a CareLink cannula prime with the Medtronic site change name', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+      Renderer.manufacturer = 'medtronic';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'cannula', normalTime: 50, source: 'carelink', tags: {} },
+            ],
+          },
+        },
+      };
+
+      const siteChangeItem = _.find(Renderer.getLegendItems(), { type: SITE_CHANGE });
+      expect(siteChangeItem.labels).to.deep.equal(['Cannula', 'Prime']);
+    });
+
+    it('should list one site change item for the same device across several days', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tandem', tags: {} },
+            ],
+          },
+          '2017-01-03': {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tandem', tags: {} },
+            ],
+          },
+        },
+      };
+
+      expect(_.filter(Renderer.getLegendItems(), { type: SITE_CHANGE })).to.have.lengthOf(1);
+    });
+
+    it('should place the site change items after the note item and before the pump alarm item', () => {
+      Renderer.hasAlarms = true;
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tandem', tags: {} },
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 10 * MS_IN_MIN, source: 'Tidepool Loop', tags: {} },
+            ],
+            reportedState: [
+              { normalTime: 50, tags: { event: EVENT_NOTES } },
+            ],
+          },
+        },
+      };
+
+      const itemTypes = _.map(Renderer.getLegendItems(), 'type');
+      expect(_.takeRight(itemTypes, 4)).to.deep.equal([EVENT_NOTES, SITE_CHANGE, SITE_CHANGE, 'alarms']);
+    });
+
+    it('should not include the site change legend item when no site changes are present', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'calibration', normalTime: 50, tags: {} },
+            ],
+          },
+        },
+      };
+
+      expect(_.map(Renderer.getLegendItems(), item => item.type)).to.not.include(SITE_CHANGE);
+    });
+
+    it('should list one site change item per distinct device icon and label', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 0, source: 'Tandem', tags: {} },
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 5 * MS_IN_MIN, source: 'Medtronic', tags: {} },
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 10 * MS_IN_MIN, source: 'Tidepool Loop', tags: {} },
+              { subType: 'prime', primeTarget: 'cannula', normalTime: 10 * MS_IN_MIN, source: 'Tidepool Loop', tags: {} },
+            ],
+          },
+        },
+      };
+
+      const siteChangeItems = _.filter(Renderer.getLegendItems(), { type: SITE_CHANGE });
+      expect(_.map(siteChangeItems, item => [item.image, item.labels])).to.deep.equal([
+        ['images/sitechange-tubing.png', ['Tubing', 'Fill']],
+        ['images/sitechange-tubing.png', ['Prime']],
+        ['images/sitechange-loop-tubing.png', ['Tubing', 'Fill']],
+      ]);
+    });
+
+    it('should list one site change icon for sources within the same 5-minute window', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 0, source: 'Tandem', tags: {} },
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 2 * MS_IN_MIN, source: 'Tidepool Loop', tags: {} },
+            ],
+          },
+        },
+      };
+
+      const siteChangeItems = _.filter(Renderer.getLegendItems(), { type: SITE_CHANGE });
+      expect(_.map(siteChangeItems, item => [item.image, item.labels])).to.deep.equal([
+        ['images/sitechange-tubing.png', ['Tubing', 'Fill']],
+      ]);
+    });
+
+    it('should label the site change legend item from the constructor', () => {
+      // Guards the constructor ordering: legendItems must be built after siteChangeSource
+      // is set. Otherwise the site change item is missing from the printed legend.
+      const siteChangeData = _.cloneDeep(data);
+      const [date] = _.keys(siteChangeData.data.current.aggregationsByDate.dataByDate);
+      siteChangeData.data.current.aggregationsByDate.dataByDate[date].deviceEvent = [
+        { subType: 'reservoirChange', normalTime: 50, source: 'Insulet', tags: {} },
+      ];
+
+      const item = _.find(new DailyPrintView(doc, siteChangeData, opts).legendItems, { type: SITE_CHANGE });
+      expect(item.labels).to.deep.equal(['Pod', 'Change']);
     });
   });
 
@@ -923,6 +1094,134 @@ describe('DailyPrintView', () => {
         sinon.assert.calledWith(Renderer.doc.text, '10.0');
         sinon.assert.calledWith(Renderer.doc.text, '3.9');
         sinon.assert.calledWith(Renderer.doc.text, '3.0');
+      });
+    });
+  });
+
+  describe('renderDeviceEvents', () => {
+    const renderArgs = deviceEvent => ({
+      xScale: x => x,
+      topEdge: 100,
+      data: { deviceEvent, physicalActivity: [], reportedState: [] },
+    });
+
+    it('renders the selected site-change subtype icon, ignoring other subtypes', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+      Renderer.manufacturer = 'tandem';
+
+      Renderer.renderDeviceEvents(renderArgs([
+        { subType: 'prime', primeTarget: 'cannula', normalTime: 50, source: 'Tandem', tags: {} },
+        { subType: 'prime', primeTarget: 'tubing', normalTime: 80, source: 'Tandem', tags: {} },
+        { subType: 'reservoirChange', normalTime: 90, source: 'Tandem', tags: {} },
+      ]));
+
+      sinon.assert.calledWith(Renderer.doc.image, 'images/sitechange-cannula.png');
+      sinon.assert.neverCalledWith(Renderer.doc.image, 'images/sitechange-tubing.png');
+      sinon.assert.neverCalledWith(Renderer.doc.image, 'images/sitechange-reservoir.png');
+    });
+
+    it('renders each site change with its own device icon on a mixed-upload day', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.doc.image.resetHistory();
+
+      Renderer.renderDeviceEvents(renderArgs([
+        { subType: 'prime', primeTarget: 'tubing', normalTime: 0, source: 'Tandem', tags: {} },
+        { subType: 'prime', primeTarget: 'tubing', normalTime: 10 * 60 * 1000, source: 'Tidepool Loop', tags: {} },
+      ]));
+
+      sinon.assert.calledWith(Renderer.doc.image, 'images/sitechange-tubing.png');
+      sinon.assert.calledWith(Renderer.doc.image, 'images/sitechange-loop-tubing.png');
+    });
+
+    it('falls back to the base subtype icon for a source with no variant', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tidepool loop';
+      Renderer.doc.image.resetHistory();
+
+      Renderer.renderDeviceEvents(renderArgs([
+        { subType: 'prime', primeTarget: 'tubing', normalTime: 0, source: 'Tandem', tags: {} },
+      ]));
+
+      sinon.assert.calledWith(Renderer.doc.image, 'images/sitechange-tubing.png');
+      sinon.assert.neverCalledWith(Renderer.doc.image, 'images/sitechange-loop-tubing.png');
+    });
+
+    it('renders no site-change icons when no source is selected', () => {
+      Renderer.siteChangeSource = undefined;
+
+      Renderer.renderDeviceEvents(renderArgs([
+        { subType: 'prime', primeTarget: 'cannula', normalTime: 50, source: 'Tandem', tags: {} },
+      ]));
+
+      sinon.assert.neverCalledWith(Renderer.doc.image, 'images/sitechange-cannula.png');
+    });
+
+    it('dedupes site changes within 5 minutes, anchoring on the last kept icon', () => {
+      Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+      Renderer.manufacturer = 'tandem';
+      Renderer.doc.image.resetHistory();
+
+      // 0, 4min, 8min: 4min drops (within 5 of the kept 0); 8min is kept because
+      // it is >= 5 min after the kept 0, though only 4 min after the dropped 4min.
+      // A chained collapse would keep only 0, so this pins the last-kept anchor.
+      const minute = 60 * 1000;
+      Renderer.renderDeviceEvents(renderArgs([
+        { subType: 'prime', primeTarget: 'cannula', normalTime: 0, source: 'Tandem', tags: {} },
+        { subType: 'prime', primeTarget: 'cannula', normalTime: 4 * minute, source: 'Tandem', tags: {} },
+        { subType: 'prime', primeTarget: 'cannula', normalTime: 8 * minute, source: 'Tandem', tags: {} },
+      ]));
+
+      const cannulaImageCalls = Renderer.doc.image.getCalls()
+        .filter(call => call.args[0] === 'images/sitechange-cannula.png');
+      expect(cannulaImageCalls).to.have.length(2);
+    });
+
+    describe('5-minute dedup window', () => {
+      // Boundary cases for the window: keep the first datum, then measure each
+      // subsequent decision from the last kept one rather than the previous datum.
+      // Mirrors the cases in tideline test/plot/sitechange.test.js; keep the two in sync.
+      const dedupCases = [
+        { name: 'single', input: [{ id: 'a', normalTime: 0 }], expectedIds: ['a'] },
+        { name: 'exactly-window-apart', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 300000 }], expectedIds: ['a', 'b'] },
+        { name: 'one-ms-inside-window', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 299999 }], expectedIds: ['a'] },
+        { name: 'burst-of-four-inside-window', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 60000 }, { id: 'c', normalTime: 120000 }, { id: 'd', normalTime: 240000 }], expectedIds: ['a'] },
+        { name: 'anchor-on-last-kept-not-previous-datum', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 299999 }, { id: 'c', normalTime: 599998 }], expectedIds: ['a', 'c'] },
+        { name: 'chain-each-just-inside', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 200000 }, { id: 'c', normalTime: 400000 }, { id: 'd', normalTime: 600000 }], expectedIds: ['a', 'c'] },
+        { name: 'unsorted-input', input: [{ id: 'c', normalTime: 600000 }, { id: 'a', normalTime: 0 }, { id: 'b', normalTime: 300000 }], expectedIds: ['a', 'b', 'c'] },
+        { name: 'duplicate-timestamps', input: [{ id: 'a', normalTime: 0 }, { id: 'b', normalTime: 0 }], expectedIds: ['a'] },
+        { name: 'empty', input: [], expectedIds: [] },
+      ];
+
+      _.each(dedupCases, ({ name, input, expectedIds }) => {
+        it(`keeps the expected site changes: ${name}`, () => {
+          Renderer.siteChangeSource = SITE_CHANGE_CANNULA;
+          Renderer.manufacturer = 'tandem';
+          Renderer.doc.image.resetHistory();
+
+          Renderer.renderDeviceEvents(renderArgs(_.map(input, datum => ({
+            ...datum,
+            subType: 'prime',
+            primeTarget: 'cannula',
+            source: 'Tandem',
+            tags: {},
+          }))));
+
+          const drawnTimes = _.map(
+            _.filter(
+              Renderer.doc.image.getCalls(),
+              call => call.args[0] === 'images/sitechange-cannula.png'
+            ),
+            call => call.args[1] + Renderer.eventRadius
+          );
+
+          const expectedTimes = _.map(
+            expectedIds,
+            id => _.find(input, { id }).normalTime
+          );
+
+          expect(drawnTimes).to.deep.equal(expectedTimes);
+        });
       });
     });
   });
@@ -1404,6 +1703,98 @@ describe('DailyPrintView', () => {
       sinon.assert.calledWith(Renderer.doc.text, 'Bolus');
       sinon.assert.calledWith(Renderer.doc.text, 'manual &');
       sinon.assert.calledWith(Renderer.doc.text, 'automated');
+    });
+
+    it('should render the site change legend icon from the datum source, not the manufacturer', () => {
+      sinon.stub(Renderer, 'renderEventPath');
+      sinon.stub(Renderer, 'renderBasalPaths');
+
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tidepool loop';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tandem', tags: {} },
+            ],
+          },
+        },
+      };
+      Renderer.legendItems = Renderer.getLegendItems();
+
+      Renderer.renderLegend();
+
+      sinon.assert.calledWith(Renderer.doc.image, 'images/sitechange-tubing.png');
+      sinon.assert.neverCalledWith(Renderer.doc.image, 'images/sitechange-loop-tubing.png');
+    });
+
+    it('should render each site change legend item with its own icon and label', () => {
+      sinon.stub(Renderer, 'renderEventPath');
+      sinon.stub(Renderer, 'renderBasalPaths');
+
+      Renderer.siteChangeSource = SITE_CHANGE_TUBING;
+      Renderer.manufacturer = 'tandem';
+      Renderer.aggregationsByDate = {
+        dataByDate: {
+          [sampleDate]: {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tandem', tags: {} },
+            ],
+          },
+          '2017-01-03': {
+            deviceEvent: [
+              { subType: 'prime', primeTarget: 'tubing', normalTime: 50, source: 'Tidepool Loop', tags: {} },
+            ],
+          },
+        },
+      };
+      Renderer.legendItems = Renderer.getLegendItems();
+
+      Renderer.renderLegend();
+
+      const tubingCalls = _.filter(Renderer.doc.image.getCalls(), call => call.args[0] === 'images/sitechange-tubing.png');
+      const loopCalls = _.filter(Renderer.doc.image.getCalls(), call => call.args[0] === 'images/sitechange-loop-tubing.png');
+      expect(tubingCalls).to.have.lengthOf(1);
+      expect(loopCalls).to.have.lengthOf(1);
+      sinon.assert.calledTwice(Renderer.doc.text.withArgs('Tubing'));
+      sinon.assert.calledTwice(Renderer.doc.text.withArgs('Fill'));
+      // The second item's icon follows the first item's label rather than sitting
+      // beside the first icon. args[1] is the x position.
+      expect(loopCalls[0].args[1]).to.be.greaterThan(tubingCalls[0].args[1] + (Renderer.eventRadius * 2) + 2);
+    });
+
+    it('should keep single-line labels on subsequent legend rows within the legend', () => {
+      // Labels measure in proportion to their length, so 'Pump Alarm' on one line is
+      // wider than either word alone.
+      Renderer.doc.widthOfString = sinon.stub().callsFake(str => str.length * 5);
+      Renderer.legendItems = _.times(20, () => ({ type: 'alarms', show: true, labels: ['Pump', 'Alarm'] }));
+
+      Renderer.renderLegend();
+
+      const legendRightEdge = Renderer.margins.left + Renderer.width;
+      const labelCalls = _.filter(Renderer.doc.text.getCalls(), call => _.isNumber(call.args[1]));
+      expect(_.some(labelCalls, call => call.args[0] === 'Pump Alarm')).to.be.true;
+
+      _.each(labelCalls, call => {
+        expect(call.args[1] + Renderer.doc.widthOfString(call.args[0])).to.be.at.most(legendRightEdge);
+      });
+    });
+
+    it('should add the legend padding between subsequent rows when there are three or more rows', () => {
+      Renderer.doc.widthOfString = sinon.stub().callsFake(str => str.length * 5);
+      Renderer.legendItems = _.times(20, () => ({ type: 'alarms', show: true, labels: ['Pump', 'Alarm'] }));
+
+      Renderer.renderLegend();
+
+      // Rows after the first render 'Pump Alarm' on one line; args[2] is the y position
+      const rowYPositions = _.sortBy(_.uniq(_.map(
+        Renderer.doc.text.withArgs('Pump Alarm').getCalls(),
+        call => call.args[2]
+      )));
+
+      expect(rowYPositions).to.have.lengthOf(2);
+      // paddedLineHeight (10 + 1) + legendYPadding (4)
+      expect(rowYPositions[1] - rowYPositions[0]).to.equal(15);
     });
 
     it('should render the legend with pump alarms when present in dataset', () => {
