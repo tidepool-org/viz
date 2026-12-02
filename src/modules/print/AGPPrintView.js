@@ -23,7 +23,7 @@ import {
 import { BGM_DATA_KEY, CGM_DATA_KEY, MGDL_UNITS, MS_IN_MIN } from '../../utils/constants';
 import { getPatientFullName } from '../../utils/misc';
 import { bankersRound } from '../../utils/format';
-import { formatBirthdate, getOffset } from '../../utils/datetime';
+import { formatBirthdate, formatDataDateRange, getOffset } from '../../utils/datetime';
 import { formatDatum } from '../../utils/stat';
 
 const t = i18next.t.bind(i18next);
@@ -216,18 +216,27 @@ class AGPPrintView extends PrintView {
     const patientName = _.truncate(getPatientFullName(this.patient), { length: 32 });
     const patientBirthdate = formatBirthdate(this.patient, '%Y-%m-%d');
     const { sensorUsageAGP } = this.stats.sensorUsage?.data?.raw || {};
-    const { bgDaysWorn = 0, oldestDatum, newestDatum } = this.stats.bgExtents?.data?.raw || {};
+    const { bg24hPeriodsWorn = 0, oldestDatum, newestDatum } = this.stats.bgExtents?.data?.raw || {};
     let patientMRN = this.patient?.clinicPatientMRN || this.patient?.profile?.patient?.mrn;
 
-    let reportDaysText = bgDaysWorn === 1
-      ? t('{{bgDaysWorn}} Day', { bgDaysWorn })
-      : t('{{bgDaysWorn}} Days', { bgDaysWorn });
+    let reportDaysText = bg24hPeriodsWorn === 1
+      ? t('{{bg24hPeriodsWorn}} Day', { bg24hPeriodsWorn })
+      : t('{{bg24hPeriodsWorn}} Days', { bg24hPeriodsWorn });
 
-    if (bgDaysWorn >= 1) {
-      reportDaysText += `: ${bgDaysWorn === 1
-        ? moment.utc(newestDatum?.time - getOffset(newestDatum?.time, this.timezone) * MS_IN_MIN).format('MMMM D, YYYY')
-        : this.getDateRange(oldestDatum?.time, newestDatum?.time, undefined, '', 'MMMM')
-      }`;
+    if (bg24hPeriodsWorn >= 1) {
+      let dateRangeText = '';
+
+      if (bg24hPeriodsWorn === 1) {
+        dateRangeText = moment.utc(newestDatum?.time - getOffset(newestDatum?.time, this.timezone) * MS_IN_MIN).format('MMMM D, YYYY');
+      } else if (section.bgSource === CGM_DATA_KEY) {
+        // A CGM AGP report can cover partial days
+        dateRangeText = formatDataDateRange(oldestDatum?.time, newestDatum?.time, { timezone: this.timezone });
+      } else {
+        // A BGM AGP report covers whole calendar days
+        dateRangeText = this.getDateRange(oldestDatum?.time, newestDatum?.time, undefined, '', 'MMMM');
+      }
+
+      reportDaysText += `: ${dateRangeText}`;
     }
 
     const renderInfoRow = (mainText, subTextLabel, subText, underline = true) => {

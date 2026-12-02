@@ -19,7 +19,7 @@ import {
 
 import { DPI, MARGINS, WIDTH, HEIGHT } from './constants';
 import { bankersRound, formatBgValue, formatPercentage } from '../../../utils/format';
-import { ONE_HR, getTimezoneFromTimePrefs } from '../../../utils/datetime';
+import { ONE_HR } from '../../../utils/datetime';
 import { classifyBgValue, mungeBGDataBins } from '../../../utils/bloodglucose';
 import { getGlycemicRangesPreset } from '../../../utils/glycemicRanges';
 import { reconcileTIRPercentages } from '../../../utils/stat';
@@ -53,8 +53,7 @@ export const createAnnotation = options => {
 };
 
 export const calculateCGMDataSufficiency = (data = {}) => {
-  const { statsByDate } = data.data?.current?.aggregationsByDate;
-  const { newestDatum, bgDaysWorn } = data.data?.current?.stats?.bgExtents || {};
+  const { statsBy24hPeriod } = data.data?.current?.aggregationsByDate || {};
 
   const {
     count,
@@ -91,52 +90,57 @@ export const calculateCGMDataSufficiency = (data = {}) => {
     };
   }
 
-  const cgmCalendarDays = _.map(_.range(_.max([bgDaysWorn, 7])), (val, index) => (
-    moment.utc(newestDatum.time).tz(getTimezoneFromTimePrefs(data.timePrefs)).subtract(index, 'days').format('YYYY-MM-DD')
-  )).reverse();
+  const cgmPeriods = _.sortBy(
+    _.filter(_.values(statsBy24hPeriod), ({ stats }) => stats?.sensorUsage?.count > 0),
+    'start'
+  );
 
-  const sensorUsageByDate = _.map(cgmCalendarDays, (date, index) => {
+  const sensorUsageByPeriod = _.map(cgmPeriods, ({ start, end, stats }, index) => {
     const {
-      count: countForDate,
-      sampleInterval: sampleFrequencyForDate,
-    } = statsByDate[date]?.sensorUsage || {};
+      count: countForPeriod,
+      sampleInterval: sampleFrequencyForPeriod,
+    } = stats.sensorUsage;
 
     const {
-      newestDatum: newestDatumForDate = {},
-      oldestDatum: oldestDatumForDate = {},
-    } = statsByDate[date]?.bgExtents || {};
+      newestDatum: newestDatumForPeriod = {},
+      oldestDatum: oldestDatumForPeriod = {},
+    } = stats.bgExtents || {};
 
-    if (!sampleFrequencyForDate || !countForDate) {
+    if (!sampleFrequencyForPeriod) {
       return { sufficiencyMet: false, sensorUsage: 0 };
     }
 
-    const minCount = MS_IN_HOUR / sampleFrequencyForDate;
+    const minCount = MS_IN_HOUR / sampleFrequencyForPeriod;
 
     let maxPossibleReadings = 0;
     if (index === 0) {
-      maxPossibleReadings = bankersRound((MS_IN_DAY - oldestDatumForDate.msPer24) / sampleFrequencyForDate);
-    } else if (index === cgmCalendarDays.length - 1) {
-      maxPossibleReadings = bankersRound(newestDatumForDate.msPer24 / sampleFrequencyForDate);
+      // First period: readings are only possible from the oldest datum until the period end
+      const startBound = oldestDatumForPeriod.time;
+      maxPossibleReadings = bankersRound((end - startBound) / sampleFrequencyForPeriod);
+    } else if (index === cgmPeriods.length - 1) {
+      // Last period: readings are only possible from the period start until the newest datum
+      const endBound = newestDatumForPeriod.time;
+      maxPossibleReadings = bankersRound((endBound - start) / sampleFrequencyForPeriod);
     } else {
-      maxPossibleReadings = bankersRound(MS_IN_DAY / sampleFrequencyForDate);
+      maxPossibleReadings = bankersRound(MS_IN_DAY / sampleFrequencyForPeriod);
     }
 
-    const sensorUsage = maxPossibleReadings > 0 ? countForDate / maxPossibleReadings * 100 : 0;
-    const sufficiencyMet = countForDate >= minCount;
+    const sensorUsage = maxPossibleReadings > 0 ? countForPeriod / maxPossibleReadings * 100 : 0;
+    const sufficiencyMet = countForPeriod >= minCount;
 
-    return ({ count: countForDate, date, maxPossibleReadings, sensorUsage, sufficiencyMet });
+    return ({ count: countForPeriod, start, maxPossibleReadings, sensorUsage, sufficiencyMet });
   });
 
-  // AGP section requires that each day in the top 7 have at least an hour of data, and an average
-  // sensore usage of 70%
-  const sufficientDays = _.filter(sensorUsageByDate, { sufficiencyMet: true });
-  const topSevenSufficientDays = _.slice(_.orderBy(sufficientDays, ['sensorUsage'], ['desc']), 0, 7);
+  // AGP section requires that each 24-hour period in the top 7 have at least an hour of data
+  // and an average sensor usage of 70%
+  const sufficientPeriods = _.filter(sensorUsageByPeriod, { sufficiencyMet: true });
+  const topSevenSufficientPeriods = _.slice(_.orderBy(sufficientPeriods, ['sensorUsage'], ['desc']), 0, 7);
 
-  if (topSevenSufficientDays.length < 7) {
+  if (topSevenSufficientPeriods.length < 7) {
     sufficiencyBySection.ambulatoryGlucoseProfile = false;
   } else {
-    const topSevenDaysSensorUsageMean = _.meanBy(topSevenSufficientDays, 'sensorUsage');
-    sufficiencyBySection.ambulatoryGlucoseProfile = topSevenDaysSensorUsageMean >= 70;
+    const topSevenPeriodsSensorUsageMean = _.meanBy(topSevenSufficientPeriods, 'sensorUsage');
+    sufficiencyBySection.ambulatoryGlucoseProfile = topSevenPeriodsSensorUsageMean >= 70;
   }
 
   return sufficiencyBySection;

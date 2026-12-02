@@ -85,19 +85,26 @@ describe('AGPUtils', () => {
     const sensorUSage69Percent24HrsData = _.cloneDeep(sensorUSage70Percent24HrsData);
     sensorUSage69Percent24HrsData.data.current.stats.sensorUsage.sensorUsageAGP = 69;
 
-    const top7DaysLessThan1HourDataEach = _.cloneDeep(cbgAGPData);
-    top7DaysLessThan1HourDataEach.data.current.stats.bgExtents.bgDaysWorn = 7;
-    top7DaysLessThan1HourDataEach.data.current.aggregationsByDate.statsByDate['2023-03-16'].sensorUsage.count = 0;
+    const getStatsBy24hPeriod = data => data.data.current.aggregationsByDate.statsBy24hPeriod;
+    const latestPeriod = '2023-03-16T04:00:00.000Z';
+
+    const withLatest7Periods = data => {
+      const periods = getStatsBy24hPeriod(data);
+      _.each(_.dropRight(_.keys(periods).sort(), 7), period => delete periods[period]);
+      return data;
+    };
+
+    const top7DaysLessThan1HourDataEach = withLatest7Periods(_.cloneDeep(cbgAGPData));
+    getStatsBy24hPeriod(top7DaysLessThan1HourDataEach)[latestPeriod].stats.sensorUsage.count = 0;
     sensorUSage69Percent24HrsData.data.current.stats.sensorUsage.sensorUsageAGP = 69;
 
-    const exactly7DaysGreaterThan1HourDataEach = _.cloneDeep(cbgAGPData);
-    exactly7DaysGreaterThan1HourDataEach.data.current.stats.bgExtents.bgDaysWorn = 7;
+    const exactly7DaysGreaterThan1HourDataEach = withLatest7Periods(_.cloneDeep(cbgAGPData));
 
     const top7DaysLessThan70PercentMeanUsage = _.cloneDeep(cbgAGPData);
-    delete top7DaysLessThan70PercentMeanUsage.data.current.aggregationsByDate.statsByDate['2023-03-16'];
-    _.each(top7DaysLessThan70PercentMeanUsage.data.current.aggregationsByDate.statsByDate, (stats, date) => {
+    delete getStatsBy24hPeriod(top7DaysLessThan70PercentMeanUsage)[latestPeriod];
+    _.each(getStatsBy24hPeriod(top7DaysLessThan70PercentMeanUsage), ({ stats }) => {
       const maxPossibleReadings = 288;
-      top7DaysLessThan70PercentMeanUsage.data.current.aggregationsByDate.statsByDate[date].sensorUsage.count = maxPossibleReadings * 0.69;
+      stats.sensorUsage.count = maxPossibleReadings * 0.69; // eslint-disable-line no-param-reassign
     });
 
     context('fully sufficient data', () => {

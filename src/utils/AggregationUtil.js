@@ -38,6 +38,7 @@ export class AggregationUtil {
     reductio.registerPostProcessor('postProcessSMBGAggregations', this.postProcessSMBGAggregations);
     reductio.registerPostProcessor('postProcessDataByDateAggregations', this.postProcessDataByDateAggregations);
     reductio.registerPostProcessor('postProcessStatsByDateAggregations', this.postProcessStatsByDateAggregations);
+    reductio.registerPostProcessor('postProcessStatsBy24hPeriodAggregations', this.postProcessStatsBy24hPeriodAggregations);
   };
 
   aggregateBasals = group => {
@@ -222,6 +223,15 @@ export class AggregationUtil {
     reducer(group);
 
     return group.post().postProcessStatsByDateAggregations()();
+  };
+
+  aggregateStatsBy24hPeriod = group => {
+    const reducer = reductio();
+    reducer.dataList(true);
+
+    reducer(group);
+
+    return group.post().postProcessStatsBy24hPeriodAggregations()();
   };
 
   /**
@@ -592,13 +602,17 @@ export class AggregationUtil {
     const datesWithData = _.map(data, 'key');
     const processedData = {};
 
-    const activeRangeDates = _.map(_.range(this.initialActiveEndpoints.days || 0), (val, index) => (
-      moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName)).subtract(index + 1, 'days').format('YYYY-MM-DD')
-    );
+    const [rangeStart, rangeEnd] = this.initialActiveEndpoints.range;
+    const activeRangeDates = this.initialActiveEndpoints.days ? _.reverse([...datesWithData]) : [];
 
-    _.each(activeRangeDates, (date, index) => {
+    _.each(activeRangeDates, date => {
       if (_.includes(datesWithData, date)) {
         const dataForDay = _.find(data, { key: date });
+
+        const nextDate = moment.utc(date).add(1, 'day').format('YYYY-MM-DD');
+
+        const dayStart = moment.tz(date, this.timezoneName).valueOf();
+        const dayEnd = moment.tz(nextDate, this.timezoneName).valueOf();
 
         const {
           value: {
@@ -609,8 +623,8 @@ export class AggregationUtil {
         // Set the endpoints to filter current data for day
         this.dataUtil.activeEndpoints = {
           range: [
-            moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index + 1, 'days').valueOf(),
-            moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index, 'days').valueOf(),
+            _.max([dayStart, rangeStart]), // midnight OR report start time if first slice
+            _.min([dayEnd, rangeEnd]), // midnight OR report end time if last slice
           ],
           days: 1,
           activeDays: 1,
@@ -702,6 +716,51 @@ export class AggregationUtil {
         // Fetch the stats with endpoints and activeDays set for the day
         processedData[date] = this.dataUtil.getStats(this.dataUtil.stats);
       }
+    });
+
+    // Reset the activeEndpoints to it's initial value
+    this.dataUtil.activeEndpoints = _.cloneDeep(this.initialActiveEndpoints);
+    this.dataUtil.filter.byEndpoints(this.dataUtil.activeEndpoints.range);
+
+    return processedData;
+  };
+
+  /**
+   * postProcessStatsBy24hPeriodAggregations
+   *
+   * Post processor for crossfilter reductio stats by 24-hour period aggregations. Stats are
+   * generated for each 24-hour period of the active range, counted back from the range end, so that
+   * a range offset from midnight is assessed by period rather than by calendar date.
+   *
+   * @returns {Object} stats by 24-hour period, keyed by the UTC ISO timestamp of each period start,
+   * e.g. { '2025-10-06T20:00:00.000Z': { start, end, stats } }, with start and end as hammertimes
+   */
+  postProcessStatsBy24hPeriodAggregations = () => () => {
+    const processedData = {};
+
+    const numberOfDays = Math.round(this.initialActiveEndpoints.days || 0);
+    const activeRangePeriods = _.map(_.range(numberOfDays), (val, index) => ([
+      moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index + 1, 'days').valueOf(),
+      moment.utc(this.initialActiveEndpoints.range[1]).tz(this.timezoneName).subtract(index, 'days').valueOf(),
+    ]));
+
+    _.each(activeRangePeriods, ([start, end]) => {
+      // Set the endpoints to filter current data for the period
+      this.dataUtil.activeEndpoints = {
+        range: [start, end],
+        days: 1,
+        activeDays: 1,
+      };
+
+      this.dataUtil.filter.byEndpoints(this.dataUtil.activeEndpoints.range);
+
+      const dateKey = moment.utc(start).toISOString();
+
+      processedData[dateKey] = {
+        start,
+        end,
+        stats: this.dataUtil.getStats(this.dataUtil.stats),
+      };
     });
 
     // Reset the activeEndpoints to it's initial value

@@ -121,6 +121,16 @@ describe('AggregationUtil', () => {
     '2018-02-04T00:00:00.000Z',
   ];
 
+  const offsetTwoDayEndpoints = [
+    '2018-01-31T12:00:00.000Z',
+    '2018-02-02T12:00:00.000Z',
+  ];
+
+  const offsetThreeDayEndpoints = [
+    '2018-01-31T12:00:00.000Z',
+    '2018-02-03T12:00:00.000Z',
+  ];
+
   const defaultOpts = {
     bgPrefs,
     endpoints: twoDayEndpoints,
@@ -424,6 +434,29 @@ describe('AggregationUtil', () => {
       expect(aggregationUtil.aggregateDataByDate(groupByDate)['2018-02-03']).to.be.undefined;
     });
 
+    it('should aggregate data by date correctly if endpoints are offset from midnight', () => {
+      // A cbg reading at 06:00 and 18:00 on each date
+      const cbgData = _.map([
+        '2018-01-31T06:00:00',
+        '2018-01-31T18:00:00',
+        '2018-02-01T06:00:00',
+        '2018-02-01T18:00:00',
+        '2018-02-02T06:00:00',
+        '2018-02-02T18:00:00',
+      ], deviceTime => ({ ..._.toPlainObject(new Types.CBG({ deviceTime, ...useRawData })), id: generateGUID() }));
+
+      aggregationUtil = createAggregationUtil(cbgData, {
+        ...defaultOpts,
+        endpoints: offsetTwoDayEndpoints,
+        types: { cbg: {} },
+      });
+      groupByDate = aggregationUtil.dataUtil.dimension.byDate.group();
+
+      expect(aggregationUtil.aggregateDataByDate(groupByDate)['2018-01-31'].cbg).to.be.an('array').and.have.lengthOf(1); // from 12:00
+      expect(aggregationUtil.aggregateDataByDate(groupByDate)['2018-02-01'].cbg).to.be.an('array').and.have.lengthOf(2);
+      expect(aggregationUtil.aggregateDataByDate(groupByDate)['2018-02-02'].cbg).to.be.an('array').and.have.lengthOf(1); // until 12:00
+    });
+
     it('should add basals overlapping start of each date range', () => {
       aggregationUtil = createAggregationUtil(data, {
         ...defaultOpts,
@@ -548,6 +581,76 @@ describe('AggregationUtil', () => {
 
     it('should reset `dataUtil.activeEndpoints` to initial values after processing', () => {
       aggregationUtil.aggregateStatsByDate(groupByDate);
+      expect(aggregationUtil.dataUtil.activeEndpoints).to.eql(aggregationUtil.initialActiveEndpoints);
+    });
+  });
+
+  describe('aggregateStatsBy24hPeriod', () => {
+    let groupByDate;
+
+    beforeEach(() => {
+      aggregationUtil = createAggregationUtil(data, {
+        ...defaultOpts,
+        endpoints: offsetTwoDayEndpoints,
+        stats: 'averageGlucose, timeInRange',
+      });
+      groupByDate = aggregationUtil.dataUtil.dimension.byDate.group();
+    });
+
+    afterEach(() => {
+      groupByDate.dispose();
+    });
+
+    it('should aggregate stats by 24 hour period as set in `dataUtil.stats`', () => {
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)).to.be.an('object').and.have.keys([
+        '2018-01-31T12:00:00.000Z',
+        '2018-02-01T12:00:00.000Z',
+      ]);
+
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-01-31T12:00:00.000Z']).to.be.an('object').and.have.keys([
+        'start',
+        'end',
+        'stats',
+      ]);
+
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-01-31T12:00:00.000Z'].start).to.equal(Date.parse('2018-01-31T12:00:00.000Z'));
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-01-31T12:00:00.000Z'].end).to.equal(Date.parse('2018-02-01T12:00:00.000Z'));
+
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-01-31T12:00:00.000Z'].stats.averageGlucose.total).to.equal(3);
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-02-01T12:00:00.000Z'].stats.averageGlucose.total).to.equal(1);
+
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-02-01T12:00:00.000Z'].stats.timeInRange.counts).to.be.an('object').and.have.keys([
+        'total',
+        'veryLow',
+        'low',
+        'target',
+        'high',
+        'veryHigh',
+      ]);
+    });
+
+    it('should aggregate stats by 24 hour period correctly if endpoints go beyond the available data range', () => {
+      aggregationUtil = createAggregationUtil(data, {
+        ...defaultOpts,
+        endpoints: offsetThreeDayEndpoints,
+        stats: 'averageGlucose, timeInRange',
+      });
+      groupByDate = aggregationUtil.dataUtil.dimension.byDate.group();
+
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-01-31T12:00:00.000Z'].stats.averageGlucose.total).to.equal(3);
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-02-01T12:00:00.000Z'].stats.averageGlucose.total).to.equal(1);
+      expect(aggregationUtil.aggregateStatsBy24hPeriod(groupByDate)['2018-02-02T12:00:00.000Z'].stats.averageGlucose.total).to.equal(0);
+    });
+
+    it('should reset endpoint filters to initial values after processing', () => {
+      const byEndpointsSpy = sinon.spy(aggregationUtil.dataUtil.filter, 'byEndpoints');
+      aggregationUtil.aggregateStatsBy24hPeriod(groupByDate);
+      sinon.assert.callCount(byEndpointsSpy, 3);
+      expect(byEndpointsSpy.getCall(2).args[0]).to.eql(aggregationUtil.initialActiveEndpoints.range);
+    });
+
+    it('should reset `dataUtil.activeEndpoints` to initial values after processing', () => {
+      aggregationUtil.aggregateStatsBy24hPeriod(groupByDate);
       expect(aggregationUtil.dataUtil.activeEndpoints).to.eql(aggregationUtil.initialActiveEndpoints);
     });
   });
