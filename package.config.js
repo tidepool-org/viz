@@ -10,6 +10,7 @@ const __DEV__ = process.env.NODE_ENV === 'development';
 packageConfig.output.libraryTarget = 'commonjs';
 
 packageConfig.externals = {
+  '@tidepool/design-system/tokens': '@tidepool/design-system/tokens',
   bluebird: 'bluebird',
   bows: 'bows',
   'browserify-zlib': 'browserify-zlib',

@@ -41,6 +41,7 @@
   ],
   "homepage": "https://github.com/tidepool-org/viz#readme",
   "dependencies": {
+    "@tidepool/design-system": "0.3.0",
     "bluebird": "3.7.2",
     "bows": "1.7.2",
     "browserify-zlib": "0.2.0",
