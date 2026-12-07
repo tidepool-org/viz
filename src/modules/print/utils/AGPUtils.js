@@ -18,7 +18,12 @@ import {
 } from './AGPConstants';
 
 import { DPI, MARGINS, WIDTH, HEIGHT } from './constants';
-import { bankersRound, formatBgValue, formatPercentage } from '../../../utils/format';
+import {
+  bankersRound,
+  formatBgValue,
+  formatPercentage,
+  isLessThanOnePercent,
+} from '../../../utils/format';
 import { ONE_HR, getTimezoneFromTimePrefs } from '../../../utils/datetime';
 import { classifyBgValue, mungeBGDataBins } from '../../../utils/bloodglucose';
 import { getGlycemicRangesPreset } from '../../../utils/glycemicRanges';
@@ -548,10 +553,18 @@ export const generatePercentInRangesFigure = (
       high: hasVeryHigh ? (bracketPos.high.posY2 + bracketPos.high.subBracketYOffset) : bracketPos.high.posY,
     };
 
+    // A combined value is the sum of its ranges as whole percentages. It is only displayed as
+    // '<1%' when the unrounded ranges themselves sum to above 0% and below 1%.
+    const getCombinedRangeSummaryValue = ranges => {
+      const unroundedValue = _.sumBy(ranges, range => chartData.rawById[range] || 0);
+      if (isLessThanOnePercent(unroundedValue)) return unroundedValue;
+      return _.sumBy(ranges, range => bankersRound(timeInRanges[range] || 0, 2));
+    };
+
     const combinedRangeSummaryValues = {
-      low: (timeInRanges.veryLow || 0) + timeInRanges.low,
+      low: getCombinedRangeSummaryValue(['veryLow', 'low']),
       target: timeInRanges.target,
-      high: (timeInRanges.veryHigh || 0) + timeInRanges.high,
+      high: getCombinedRangeSummaryValue(['veryHigh', 'high']),
     };
 
     const rangeSummaryOrderedKeys = [

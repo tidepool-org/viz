@@ -749,6 +749,11 @@ describe('bolus utilities', () => {
       expect(bolusUtils.getExtendedPercentage(comboUnderrideCancelled)).to.equal('75%');
     });
 
+    it('should round an extended percentage above 0% and below 1%, rather than return `<1%`', () => {
+      expect(bolusUtils.getExtendedPercentage({ normal: 9.96, extended: 0.04, duration: 36e5 })).to.equal('0%'); // 0.4%
+      expect(bolusUtils.getExtendedPercentage({ normal: 9.94, extended: 0.06, duration: 36e5 })).to.equal('1%'); // 0.6%
+    });
+
     it('should return NaN for an extended-only ("square") bolus', () => {
       expect(Number.isNaN(bolusUtils.getExtendedPercentage(extended))).to.be.true;
       expect(Number.isNaN(bolusUtils.getExtendedPercentage(cancelledExtended))).to.be.true;
@@ -886,6 +891,11 @@ describe('bolus utilities', () => {
       expect(bolusUtils.getNormalPercentage(cancelledInNormalCombo)).to.equal('33%');
       expect(bolusUtils.getNormalPercentage(cancelledInExtendedCombo)).to.equal('33%');
       expect(bolusUtils.getNormalPercentage(comboUnderrideCancelled)).to.equal('25%');
+    });
+
+    it('should round a normal percentage above 0% and below 1%, rather than return `<1%`', () => {
+      expect(bolusUtils.getNormalPercentage({ normal: 0.04, extended: 9.96, duration: 36e5 })).to.equal('0%'); // 0.4%
+      expect(bolusUtils.getNormalPercentage({ normal: 0.06, extended: 9.94, duration: 36e5 })).to.equal('1%'); // 0.6%
     });
 
     it('should return NaN for an extended-only ("square") bolus', () => {

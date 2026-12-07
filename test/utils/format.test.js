@@ -166,6 +166,28 @@ describe('format', () => {
     });
   });
 
+  describe('isLessThanOnePercent', () => {
+    it('should return true for values above 0% and below 1%', () => {
+      expect(format.isLessThanOnePercent(0.0001)).to.be.true;
+      expect(format.isLessThanOnePercent(0.005)).to.be.true;
+      expect(format.isLessThanOnePercent(0.0099)).to.be.true;
+    });
+
+    it('should return false for values of 0%, or 1% and above', () => {
+      expect(format.isLessThanOnePercent(0)).to.be.false;
+      expect(format.isLessThanOnePercent(0.01)).to.be.false;
+      expect(format.isLessThanOnePercent(0.5)).to.be.false;
+    });
+
+    it('should return false for a value of 1% that carries floating point noise', () => {
+      expect(format.isLessThanOnePercent((0.01 * 29) / 29)).to.be.false; // 0.009999999999999998
+    });
+
+    it('should return false on `NaN` input', () => {
+      expect(format.isLessThanOnePercent(NaN)).to.be.false;
+    });
+  });
+
   describe('formatPercentage', () => {
     it('should be a function', () => {
       assert.isFunction(format.formatPercentage);
@@ -189,6 +211,27 @@ describe('format', () => {
       expect(format.formatPercentage(0.736548, 3)).to.equal('73.655%');
     });
 
+    it('should return `<1%` for values above 0% and below 1%', () => {
+      expect(format.formatPercentage(0.004)).to.equal('<1%');
+      expect(format.formatPercentage(0.006)).to.equal('<1%');
+      expect(format.formatPercentage(0.006, 0, true)).to.equal('<1%');
+    });
+
+    it('should not return `<1%` for values of 0%, or 1% and above', () => {
+      expect(format.formatPercentage(0)).to.equal('0%');
+      expect(format.formatPercentage(0.01)).to.equal('1%');
+      expect(format.formatPercentage(0.012, 0, true)).to.equal('1%');
+    });
+
+    it('should not return `<1%` when rounding to a provided number of decimal places', () => {
+      expect(format.formatPercentage(0.004, 1)).to.equal('0.4%');
+    });
+
+    it('should not return `<1%` when the `showLessThanOne` option is false', () => {
+      expect(format.formatPercentage(0.004, 0, false, { showLessThanOne: false })).to.equal('0%');
+      expect(format.formatPercentage(0.006, 0, false, { showLessThanOne: false })).to.equal('1%');
+    });
+
     describe('agp formatting', () => {
       it('should apply bankers rounding on the formatted value', () => {
         expect(format.formatPercentage(0.735, 0, true)).to.equal('74%');
@@ -208,20 +251,27 @@ describe('format', () => {
       expect(format.formatStatsPercentage(NaN)).to.equal('--');
     });
 
-    it('should format to 0 when value < 1%', () => {
-      expect(format.formatStatsPercentage(0.003)).to.equal('0');
-      expect(format.formatStatsPercentage(0.005)).to.equal('0');
+    it('should format to 0 when value is 0%', () => {
+      expect(format.formatStatsPercentage(0)).to.equal('0');
     });
 
-    it('should format to whole number if bankers round would round to 1', () => {
-      expect(format.formatStatsPercentage(0.00501)).to.equal('1');
-      expect(format.formatStatsPercentage(0.0095)).to.equal('1');
-      expect(format.formatStatsPercentage(0.00956)).to.equal('1');
-      expect(format.formatStatsPercentage(0.0099)).to.equal('1');
+    it('should format to `<1` when value is above 0% and below 1%', () => {
+      expect(format.formatStatsPercentage(0.003)).to.equal('<1');
+      expect(format.formatStatsPercentage(0.005)).to.equal('<1');
+      expect(format.formatStatsPercentage(0.00501)).to.equal('<1');
+      expect(format.formatStatsPercentage(0.0095)).to.equal('<1');
+      expect(format.formatStatsPercentage(0.00956)).to.equal('<1');
+      expect(format.formatStatsPercentage(0.0099)).to.equal('<1');
+    });
+
+    it('should format to 0 or 1 when value < 1% and the `showLessThanOne` option is false', () => {
+      expect(format.formatStatsPercentage(0.004, { showLessThanOne: false })).to.equal('0');
+      expect(format.formatStatsPercentage(0.006, { showLessThanOne: false })).to.equal('1');
     });
 
     it('should format to whole number using bankers round when value >= 1%', () => {
       expect(format.formatStatsPercentage(0.01)).to.equal('1');
+      expect(format.formatStatsPercentage((0.01 * 29) / 29)).to.equal('1'); // 0.009999999999999998
       expect(format.formatStatsPercentage(0.01001)).to.equal('1');
       expect(format.formatStatsPercentage(0.015)).to.equal('2');
       expect(format.formatStatsPercentage(0.062)).to.equal('6');

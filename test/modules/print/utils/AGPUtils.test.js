@@ -329,6 +329,72 @@ describe('AGPUtils', () => {
         const figure = AGPUtils.generatePercentInRangesFigure(section, stat, bgPrefs);
         expect(figure).to.be.null;
       });
+
+      it('should show range values above 0% and below 1% as `<1%`', () => {
+        const section = AGPUtils.generateChartSections(cbgAGPData, CGM_DATA_KEY).percentInRanges;
+        const bgPrefs = cbgAGPData.bgPrefs;
+
+        const stat = {
+          id: 'timeInRange',
+          data: { raw: { counts: { veryLow: 4, low: 6, target: 700, high: 270, veryHigh: 20, total: 1000 } } },
+        };
+
+        const figure = AGPUtils.generatePercentInRangesFigure(section, stat, bgPrefs);
+        const percentages = _.filter(_.map(figure.layout.annotations, 'text'), text => /^<b>.*%<\/b>$/.test(text));
+
+        expect(percentages).to.have.members([
+          '<b><1%</b>', // veryLow 0.4%
+          '<b><1%</b>', // low 0.6%
+          '<b>27%</b>', // high
+          '<b>2%</b>', // veryHigh
+          '<b>1%</b>', // veryLow + low
+          '<b>70%</b>', // target
+          '<b>29%</b>', // high + veryHigh
+        ]);
+      });
+
+      it('should only show a combined range value as `<1%` when its ranges sum to above 0% and below 1%', () => {
+        const section = AGPUtils.generateChartSections(cbgAGPData, CGM_DATA_KEY).percentInRanges;
+        const bgPrefs = cbgAGPData.bgPrefs;
+
+        const getPercentages = counts => {
+          const stat = { id: 'timeInRange', data: { raw: { counts } } };
+          const figure = AGPUtils.generatePercentInRangesFigure(section, stat, bgPrefs);
+          return _.filter(_.map(figure.layout.annotations, 'text'), text => /^<b>.*%<\/b>$/.test(text));
+        };
+
+        expect(getPercentages({ veryLow: 3, low: 4, target: 716, high: 257, veryHigh: 20, total: 1000 })).to.have.members([
+          '<b><1%</b>', // veryLow 0.3%
+          '<b><1%</b>', // low 0.4%
+          '<b>26%</b>', // high
+          '<b>2%</b>', // veryHigh
+          '<b><1%</b>', // veryLow + low sum to 0.7%
+          '<b>72%</b>', // target
+          '<b>28%</b>', // high + veryHigh
+        ]);
+
+        // A range of exactly 0.5% adds 0% to its combined value, as it does when rounded
+        expect(getPercentages({ veryLow: 1, low: 2, target: 150, high: 40, veryHigh: 7, total: 200 })).to.have.members([
+          '<b><1%</b>', // veryLow 0.5%
+          '<b>1%</b>', // low
+          '<b>20%</b>', // high
+          '<b>4%</b>', // veryHigh 3.5%
+          '<b>1%</b>', // veryLow + low sum to 1.5%
+          '<b>75%</b>', // target
+          '<b>24%</b>', // high + veryHigh
+        ]);
+
+        // A range above 0% and below 1% is not enough to show its combined value as `<1%`
+        expect(getPercentages({ veryLow: 6, low: 6, target: 970, high: 12, veryHigh: 6, total: 1000 })).to.have.members([
+          '<b><1%</b>', // veryLow 0.6%
+          '<b><1%</b>', // low 0.6%
+          '<b>0%</b>', // high 1.2%, decreased to ensure the rounded sum is 100%
+          '<b><1%</b>', // veryHigh 0.6%
+          '<b>2%</b>', // veryLow + low sum to 1.2%
+          '<b>97%</b>', // target
+          '<b>1%</b>', // high + veryHigh sum to 1.8%
+        ]);
+      });
     });
 
     context('BGM report', () => {
