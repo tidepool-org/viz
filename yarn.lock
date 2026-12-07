@@ -5705,9 +5705,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tidepool/design-system@npm:0.3.0":
-  version: 0.3.0
-  resolution: "@tidepool/design-system@npm:0.3.0"
+"@tidepool/design-system@npm:0.4.0":
+  version: 0.4.0
+  resolution: "@tidepool/design-system@npm:0.4.0"
   dependencies:
     "@babel/runtime": 7.23.1
     classnames: 2.3.2
@@ -5729,7 +5729,7 @@ __metadata:
     react-dom: ^16.14.0 || ^17 || ^18
     react-i18next: ^13.3.1
     theme-ui: ^0.16.1
-  checksum: 6b0f97e53b35e7f3aea22766c5a47bba9abbbcaf81d33bd715de47ec34d0d21b9f3cf052e7f91279eadc2d9d5e11bd49c8f818a8c8c3bcfe892fcafaae7d23eb
+  checksum: 4a476b74dda1874749e522278dc6195530209de66c4f991ab3a73bb1d520a5e335c7bb02dc96e4a1431086fa2dd59473449e2f3b4540062653ba79a24d6077a0
   languageName: node
   linkType: hard
 
@@ -5757,7 +5757,7 @@ __metadata:
     "@swc/jest": 0.2.38
     "@testing-library/jest-dom": 6.9.1
     "@testing-library/react": 12.1.5
-    "@tidepool/design-system": 0.3.0
+    "@tidepool/design-system": 0.4.0
     assert: 2.1.0
     babel-core: 7.0.0-bridge.0
     babel-loader: 9.1.3
