@@ -388,11 +388,11 @@ describe('AGPUtils', () => {
         expect(getPercentages({ veryLow: 6, low: 6, target: 970, high: 12, veryHigh: 6, total: 1000 })).to.have.members([
           '<b><1%</b>', // veryLow 0.6%
           '<b><1%</b>', // low 0.6%
-          '<b>0%</b>', // high 1.2%, decreased to ensure the rounded sum is 100%
+          '<b>1%</b>', // high 1.2%, not decreased to 0% to ensure the rounded sum is 100%
           '<b><1%</b>', // veryHigh 0.6%
           '<b>2%</b>', // veryLow + low sum to 1.2%
           '<b>97%</b>', // target
-          '<b>1%</b>', // high + veryHigh sum to 1.8%
+          '<b>2%</b>', // high + veryHigh sum to 1.8%
         ]);
       });
     });

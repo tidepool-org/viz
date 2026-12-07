@@ -336,7 +336,10 @@ export const reconcileTIRPercentages = (timeInRanges) => {
 
   let newHigh = (modifiedTimeInRanges.high || 0) + diff;
 
-  if (newHigh < 0) newHigh = 0;
+  // A 'high' range of 1% or more should not be displayed as 0%, so we stop decreasing it at 1%
+  const minHigh = modifiedTimeInRanges.high > 0 ? 0.01 : 0;
+
+  if (newHigh < minHigh) newHigh = minHigh;
   if (newHigh > 1) newHigh = 1;
 
   modifiedTimeInRanges.high = bankersRound(newHigh, DECIMAL_PRECISION);

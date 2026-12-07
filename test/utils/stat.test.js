@@ -894,6 +894,48 @@ describe('stat', () => {
       });
     });
 
+    describe('does not adjust high down to 0% when it is 1% or more (edge case)', () => {
+      it('when high rounds to 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.016,
+          low: 0.026,
+          target: 0.93,
+          high: 0.012,
+          veryHigh: 0.016,
+        };
+
+        // The algorithm would be expected to subtract 1% from High to keep the Total at 100%,
+        // but High is not actually 0%, so the Total in this case will be 101%
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.02,
+          low: 0.03,
+          target: 0.93,
+          high: 0.01,
+          veryHigh: 0.02,
+        });
+      });
+
+      it('when high rounds to above 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.016,
+          low: 0.036,
+          target: 0.916,
+          high: 0.016,
+          veryHigh: 0.016,
+        };
+
+        // The algorithm would be expected to subtract 2% from High to keep the Total at 100%,
+        // but it stops at 1%, so the Total in this case will be 101%
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.02,
+          low: 0.04,
+          target: 0.92,
+          high: 0.01,
+          veryHigh: 0.02,
+        });
+      });
+    });
+
     describe('returns values above 0% and below 1% unrounded, with the other ranges unaffected', () => {
       it('when the value would have rounded down to 0%', () => {
         const timeInRanges = {
