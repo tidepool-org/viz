@@ -227,11 +227,6 @@ describe('format', () => {
       expect(format.formatPercentage(0.004, 1)).to.equal('0.4%');
     });
 
-    it('should not return `<1%` when the `showLessThanOne` option is false', () => {
-      expect(format.formatPercentage(0.004, 0, false, { showLessThanOne: false })).to.equal('0%');
-      expect(format.formatPercentage(0.006, 0, false, { showLessThanOne: false })).to.equal('1%');
-    });
-
     describe('agp formatting', () => {
       it('should apply bankers rounding on the formatted value', () => {
         expect(format.formatPercentage(0.735, 0, true)).to.equal('74%');
@@ -262,11 +257,6 @@ describe('format', () => {
       expect(format.formatStatsPercentage(0.0095)).to.equal('<1');
       expect(format.formatStatsPercentage(0.00956)).to.equal('<1');
       expect(format.formatStatsPercentage(0.0099)).to.equal('<1');
-    });
-
-    it('should format to 0 or 1 when value < 1% and the `showLessThanOne` option is false', () => {
-      expect(format.formatStatsPercentage(0.004, { showLessThanOne: false })).to.equal('0');
-      expect(format.formatStatsPercentage(0.006, { showLessThanOne: false })).to.equal('1');
     });
 
     it('should format to whole number using bankers round when value >= 1%', () => {

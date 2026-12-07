@@ -1009,6 +1009,12 @@ describe('BolusTooltip', () => {
       expect(container.querySelector(`${normalStyle} ${label}`).textContent).to.equal('Up Front (33%)');
       expect(container.querySelector(`${extendedStyle} ${label}`).textContent).to.equal('Over 1 hr (67%)');
     });
+    it('should show a combo percentage above 0% and below 1% as `<1%`', () => {
+      const smallNormalCombo = { ...combo, normal: 0.04, extended: 9.96 };
+      const { container } = rtlRender(<BolusTooltip {...props} bolus={smallNormalCombo} />);
+      expect(container.querySelector(`${normalStyle} ${label}`).textContent).to.equal('Up Front (<1%)'); // 0.4%
+      expect(container.querySelector(`${extendedStyle} ${label}`).textContent).to.equal('Over 1 hr (100%)'); // 99.6%
+    });
     it('should return null for normal bolus', () => {
       rtlRender(<BolusTooltip {...props} bolus={normal} />);
       expect(getExtended(normal)).to.be.null;

@@ -172,19 +172,14 @@ export function isLessThanOnePercent(val) {
  * @param {Number} val - raw decimal proportion, range of 0.0 to 1.0
  * @param {Number} [precision] - optional number of decimal places to display
  * @param {Boolean} [useAGPFormat] - optional flag to apply bankers rounding
- * @param {Object} [opts]
- * @param {Boolean} [opts.showLessThanOne] - display whole-number percentages above 0% and
- *                                           below 1% as `<1%`; defaults to true
  *
- * @return {String} percentage
+ * @return {String} percentage; whole-number percentages above 0% and below 1% return `<1%`
  */
-export function formatPercentage(val, precision = 0, useAGPFormat, opts = {}) {
-  const { showLessThanOne = true } = opts;
-
+export function formatPercentage(val, precision = 0, useAGPFormat) {
   if (Number.isNaN(val)) {
     return '--%';
   }
-  if (showLessThanOne && precision === 0 && isLessThanOnePercent(val)) {
+  if (precision === 0 && isLessThanOnePercent(val)) {
     return '<1%';
   }
   return useAGPFormat
@@ -195,17 +190,12 @@ export function formatPercentage(val, precision = 0, useAGPFormat, opts = {}) {
 /**
  * formatStatsPercentage
  * @param {Number} val - raw decimal proportion, range of 0.0 to 1.0
- * @param {Object} [opts]
- * @param {Boolean} [opts.showLessThanOne] - display percentages above 0% and below 1% as `<1`;
- *                                           defaults to true
  *
- * @return {String} percentage
+ * @return {String} percentage; percentages above 0% and below 1% return `<1`
  */
-export function formatStatsPercentage(value, opts = {}) {
-  const { showLessThanOne = true } = opts;
-
+export function formatStatsPercentage(value) {
   if (Number.isNaN(value)) return '--';
-  if (showLessThanOne && isLessThanOnePercent(value)) return '<1';
+  if (isLessThanOnePercent(value)) return '<1';
 
   const percentage = value * 100;
   const roundedValue = bankersRound(percentage, 0);

@@ -224,7 +224,7 @@ export function getExtendedPercentage(insulinEvent) {
   }
   const extended = bolus.expectedExtended || bolus.extended;
   const programmed = getProgrammed(bolus);
-  return formatPercentage(extended / programmed, 0, false, { showLessThanOne: false });
+  return formatPercentage(extended / programmed);
 }
 
 /**
@@ -281,7 +281,7 @@ export function getNormalPercentage(insulinEvent) {
   }
   const normal = bolus.expectedNormal || bolus.normal;
   const programmed = getProgrammed(bolus);
-  return formatPercentage(normal / programmed, 0, false, { showLessThanOne: false });
+  return formatPercentage(normal / programmed);
 }
 
 /**
