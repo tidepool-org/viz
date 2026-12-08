@@ -334,15 +334,15 @@ export const reconcileTIRPercentages = (timeInRanges) => {
   // values add up to 1 (or 100%).
   const diff = 1 - sum;
 
-  let newHigh = (modifiedTimeInRanges.high || 0) + diff;
+  const newHigh = (modifiedTimeInRanges.high || 0) + diff;
 
-  // A 'high' range of 1% or more should not be displayed as 0%, so we stop decreasing it at 1%
-  const minHigh = modifiedTimeInRanges.high > 0 ? 0.01 : 0;
-
-  if (newHigh < minHigh) newHigh = minHigh;
-  if (newHigh > 1) newHigh = 1;
-
-  modifiedTimeInRanges.high = bankersRound(newHigh, DECIMAL_PRECISION);
+  // If decreasing a non-zero 'high' range would bring it to 0%, we subtract 1% from the
+  // unrounded value instead, so that it displays as '<1%'
+  if (modifiedTimeInRanges.high > 0 && bankersRound(newHigh, DECIMAL_PRECISION) <= 0) {
+    modifiedTimeInRanges.high = timeInRanges.high - 0.01;
+  } else {
+    modifiedTimeInRanges.high = bankersRound(_.clamp(newHigh, 0, 1), DECIMAL_PRECISION);
+  }
 
   // Values above 0% and below 1% display as '<1%' rather than as 0% or 1%, so we hand them
   // back unrounded. The other ranges keep the values calculated above.
