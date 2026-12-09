@@ -347,7 +347,9 @@ export const reconcileTIRPercentages = (timeInRanges) => {
   // Values above 0% and below 1% display as '<1%' rather than as 0% or 1%, so we hand them
   // back unrounded. The other ranges keep the values calculated above.
   _.forEach(rangeKeys, key => {
-    if (isLessThanOnePercent(timeInRanges[key])) modifiedTimeInRanges[key] = timeInRanges[key];
+    if (isLessThanOnePercent(timeInRanges[key])) {
+      modifiedTimeInRanges[key] = timeInRanges[key];
+    }
   });
 
   return modifiedTimeInRanges;
