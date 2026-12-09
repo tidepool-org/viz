@@ -146,11 +146,11 @@ export function agpCGMText(patient, data, opts = {}) {
 
   clipboardText += textUtil.buildTextLine('');
   clipboardText += textUtil.buildTextLine(t('Avg. Daily Time In Range ({{- bgUnits}})', { bgUnits }));
-  clipboardText += textUtil.buildTextLine(t('{{- veryHighRange}}   {{percentInVeryHigh}}', { veryHighRange, percentInVeryHigh }));
-  clipboardText += textUtil.buildTextLine(t('{{highRange}}   {{percentInHigh}}', { highRange, percentInHigh }));
-  clipboardText += textUtil.buildTextLine(t('{{targetRange}}   {{percentInTarget}}', { targetRange, percentInTarget }));
-  clipboardText += textUtil.buildTextLine(t('{{lowRange}}   {{percentInLow}}', { lowRange, percentInLow }));
-  clipboardText += textUtil.buildTextLine(t('{{- veryLowRange}}   {{percentInVeryLow}}', { veryLowRange, percentInVeryLow }));
+  clipboardText += textUtil.buildTextLine(t('{{- veryHighRange}}   {{- percentInVeryHigh}}', { veryHighRange, percentInVeryHigh }));
+  clipboardText += textUtil.buildTextLine(t('{{highRange}}   {{- percentInHigh}}', { highRange, percentInHigh }));
+  clipboardText += textUtil.buildTextLine(t('{{targetRange}}   {{- percentInTarget}}', { targetRange, percentInTarget }));
+  clipboardText += textUtil.buildTextLine(t('{{lowRange}}   {{- percentInLow}}', { lowRange, percentInLow }));
+  clipboardText += textUtil.buildTextLine(t('{{- veryLowRange}}   {{- percentInVeryLow}}', { veryLowRange, percentInVeryLow }));
   clipboardText += textUtil.buildTextLine('');
   clipboardText += textUtil.buildTextLine(t('Avg. Glucose (CGM): {{avgGlucose}} {{- bgUnits}}', { avgGlucose, bgUnits }));
   clipboardText += textUtil.buildTextLine(t('% Time CGM Active: {{ cgmActive }}%', { cgmActive }));

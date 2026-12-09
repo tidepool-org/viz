@@ -157,14 +157,30 @@ export function formatInsulin(val) {
 }
 
 /**
- * formatPercentage
+ * isLessThanOnePercent
  * @param {Number} val - raw decimal proportion, range of 0.0 to 1.0
  *
- * @return {String} percentage
+ * @return {Boolean} true if the proportion is above 0% and below 1%
+ */
+export function isLessThanOnePercent(val) {
+  // Rounding off floating point noise, so that 1% arriving as 0.9999999999999998% is still 1%
+  return val > 0 && precisionRound(val * 100, 10) < 1;
+}
+
+/**
+ * formatPercentage
+ * @param {Number} val - raw decimal proportion, range of 0.0 to 1.0
+ * @param {Number} [precision] - optional number of decimal places to display
+ * @param {Boolean} [useAGPFormat] - optional flag to apply bankers rounding
+ *
+ * @return {String} percentage; whole-number percentages above 0% and below 1% return `<1%`
  */
 export function formatPercentage(val, precision = 0, useAGPFormat) {
   if (Number.isNaN(val)) {
     return '--%';
+  }
+  if (precision === 0 && isLessThanOnePercent(val)) {
+    return '<1%';
   }
   return useAGPFormat
     ? `${bankersRound(val * 100, precision)}%`
@@ -175,10 +191,11 @@ export function formatPercentage(val, precision = 0, useAGPFormat) {
  * formatStatsPercentage
  * @param {Number} val - raw decimal proportion, range of 0.0 to 1.0
  *
- * @return {String} percentage
+ * @return {String} percentage; percentages above 0% and below 1% return `<1`
  */
 export function formatStatsPercentage(value) {
   if (Number.isNaN(value)) return '--';
+  if (isLessThanOnePercent(value)) return '<1';
 
   const percentage = value * 100;
   const roundedValue = bankersRound(percentage, 0);

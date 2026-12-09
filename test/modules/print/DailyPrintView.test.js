@@ -876,6 +876,20 @@ describe('DailyPrintView', () => {
       sinon.assert.calledWith(Renderer.doc.text, '25%');
     });
 
+    it('should render a time below veryLowThreshold that is above 0% and below 1% as `<1%`', () => {
+      Renderer.aggregationsByDate.statsByDate[sampleDate].timeInRange.durations = {
+        target: MS_IN_HOUR * 23.9,
+        veryLow: MS_IN_HOUR * 0.1, // 0.4%
+        total: MS_IN_HOUR * 24,
+      };
+
+      Renderer.doc.text.resetHistory();
+      Renderer.renderSummary(args);
+
+      sinon.assert.calledWith(Renderer.doc.text, `Below ${Renderer.bgBounds.veryLowThreshold}`);
+      sinon.assert.calledWith(Renderer.doc.text, '<1%');
+    });
+
     it('should render the basal to bolus ratio for non-automated-basal devices', () => {
       sinon.assert.calledWith(Renderer.doc.text, 'Basal:Bolus Ratio');
 

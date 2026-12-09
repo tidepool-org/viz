@@ -572,9 +572,24 @@ describe('stat', () => {
           suffix: '%',
         });
 
-        // 0 when `% < 0.5`
+        // `<1` when `% > 0` and `% < 1`
         expect(stat.formatDatum({
           value: 0.049,
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '<1',
+          suffix: '%',
+        });
+
+        expect(stat.formatDatum({
+          value: 0.051,
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '<1',
+          suffix: '%',
+        });
+
+        // 0 when `% === 0`
+        expect(stat.formatDatum({
+          value: 0,
         }, statFormats.percentage, customOpts)).to.include({
           value: '0',
           suffix: '%',
@@ -878,6 +893,104 @@ describe('stat', () => {
         });
       });
     });
+
+    describe('does not adjust high down to 0% when it is 1% or more (edge case)', () => {
+      it('when high rounds to 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.016,
+          low: 0.026,
+          target: 0.93,
+          high: 0.012,
+          veryHigh: 0.016,
+        };
+
+        // The algorithm would be expected to subtract 1% from High to keep the Total at 100%,
+        // but High is not actually 0%, so the Total in this case will be 101%
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.02,
+          low: 0.03,
+          target: 0.93,
+          high: 0.01,
+          veryHigh: 0.02,
+        });
+      });
+
+      it('when high rounds to above 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.016,
+          low: 0.036,
+          target: 0.916,
+          high: 0.016,
+          veryHigh: 0.016,
+        };
+
+        // The algorithm would be expected to subtract 2% from High to keep the Total at 100%,
+        // but it stops at 1%, so the Total in this case will be 101%
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.02,
+          low: 0.04,
+          target: 0.92,
+          high: 0.01,
+          veryHigh: 0.02,
+        });
+      });
+    });
+
+    describe('returns values above 0% and below 1% unrounded, with the other ranges unaffected', () => {
+      it('when the value would have rounded down to 0%', () => {
+        const timeInRanges = {
+          veryLow: 0.004,
+          low: 0.023,
+          target: 0.702,
+          high: 0.251,
+          veryHigh: 0.02,
+        };
+
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.004, // value left unrounded so that it displays as <1%
+          low: 0.02,
+          target: 0.70,
+          high: 0.26, // value increased, as it was when veryLow rounded down to 0%
+          veryHigh: 0.02,
+        });
+      });
+
+      it('when the value would have rounded up to 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.006,
+          low: 0.023,
+          target: 0.70,
+          high: 0.251,
+          veryHigh: 0.02,
+        };
+
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.006, // value left unrounded so that it displays as <1%
+          low: 0.02,
+          target: 0.70,
+          high: 0.25, // value not adjusted, as it was when veryLow rounded up to 1%
+          veryHigh: 0.02,
+        });
+      });
+
+      it('when the value is the high range', () => {
+        const timeInRanges = {
+          veryLow: 0,
+          low: 0,
+          target: 0.996,
+          high: 0.004,
+          veryHigh: 0,
+        };
+
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0,
+          low: 0,
+          target: 1,
+          high: 0.004, // value left unrounded so that it displays as <1%
+          veryHigh: 0,
+        });
+      });
+    });
   });
 
   describe('reconcileTIRDatumValues', () => {
@@ -935,7 +1048,7 @@ describe('stat', () => {
           title: 'Avg. Daily Time In Range',
           data: {
             data: [
-              { id: 'veryLow', value: 864000 },
+              { id: 'veryLow', value: 630218.8259812435 }, // 0.73% is left unrounded so that it displays as <1%
               { id: 'low', value: 864000 },
               { id: 'target', value: 46656000 },
               { id: 'high', value: 38016000 },
@@ -2336,6 +2449,35 @@ describe('stat', () => {
       // 13 stats, but timeInAuto and timeInOverride are called an extra time for the secondary value
       sinon.assert.callCount(formatDatumSpy, 15);
       sinon.assert.calledWith(formatDatumSpy, defaultStat.data.data[0], 'myFormat', sinon.match(defaultOpts));
+    });
+
+    it('should output a time in range value above 0% and below 1% as `<1%`', () => {
+      const timeInRangeWithLowValue = {
+        id: 'timeInRange',
+        title: 'Avg. Daily Time In Range',
+        data: {
+          data: [
+            { id: 'veryLow', value: 4, legendTitle: '<54' },
+            { id: 'low', value: 23, legendTitle: '54-69' },
+            { id: 'target', value: 702, legendTitle: '70-180' },
+            { id: 'high', value: 251, legendTitle: '181-250' },
+            { id: 'veryHigh', value: 20, legendTitle: '>250' },
+          ],
+          dataPaths: { summary: 'data.2' },
+          total: { value: 1000 },
+        },
+        dataFormat: { summary: statFormats.percentage },
+      };
+
+      stat.statsText([timeInRangeWithLowValue], textUtil, { ...defaultBgPrefs });
+
+      sinon.assert.calledWith(textUtil.buildTextTable, 'Avg. Daily Time In Range', [
+        { label: '>250', value: '2%' },
+        { label: '181-250', value: '26%' }, // 25.1%, increased to ensure the rounded sum is 100%
+        { label: '70-180', value: '70%' },
+        { label: '54-69', value: '2%' },
+        { label: '<54', value: '<1%' }, // 0.4%
+      ]);
     });
   });
 });

@@ -172,7 +172,7 @@ export const getExtended = (bolusProp, unitStyles = styles.units) => {
         !!normal && (
           <div className={styles.normal} key={'normal'}>
             <div className={styles.label}>
-              {t('Up Front ({{normalPercentage}})', { normalPercentage })}
+              {t('Up Front ({{normalPercentage}})', { normalPercentage, interpolation: { escapeValue: false } })}
             </div>
             <div className={styles.value}>{`${formatInsulin(normal)}`}</div>
             <div className={unitStyles}>U</div>
