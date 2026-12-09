@@ -17,6 +17,7 @@
 
 import React from 'react';
 import _ from 'lodash';
+import i18next from 'i18next';
 
 import { render as rtlRender, cleanup } from '@testing-library/react/pure';
 
@@ -1014,6 +1015,20 @@ describe('BolusTooltip', () => {
       const { container } = rtlRender(<BolusTooltip {...props} bolus={smallNormalCombo} />);
       expect(container.querySelector(`${normalStyle} ${label}`).textContent).to.equal('Up Front (<1%)'); // 0.4%
       expect(container.querySelector(`${extendedStyle} ${label}`).textContent).to.equal('Over 1 hr (100%)'); // 99.6%
+    });
+    it('should show `<1%` unescaped when i18next escapes interpolated values', () => {
+      const smallNormalCombo = { ...combo, normal: 0.04, extended: 9.96 };
+      const initOptions = { returnEmptyString: false, nsSeparator: '|' };
+
+      // i18next escapes by default, which is what applies when the host app has not turned it off
+      i18next.init({ ...initOptions, interpolation: { escapeValue: true } });
+
+      try {
+        const { container } = rtlRender(<BolusTooltip {...props} bolus={smallNormalCombo} />);
+        expect(container.querySelector(`${normalStyle} ${label}`).textContent).to.equal('Up Front (<1%)');
+      } finally {
+        i18next.init({ ...initOptions, interpolation: { escapeValue: false } });
+      }
     });
     it('should return null for normal bolus', () => {
       rtlRender(<BolusTooltip {...props} bolus={normal} />);
