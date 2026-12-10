@@ -191,10 +191,32 @@ describe('format', () => {
 
     describe('agp formatting', () => {
       it('should apply bankers rounding on the formatted value', () => {
-        expect(format.formatPercentage(0.735, 0, true)).to.equal('74%');
-        expect(format.formatPercentage(0.745, 0, true)).to.equal('74%');
-        expect(format.formatPercentage(0.7135, 1, true)).to.equal('71.4%');
-        expect(format.formatPercentage(0.7145, 1, true)).to.equal('71.4%');
+        expect(format.formatPercentage(0.735, 0, { useAGPFormat: true })).to.equal('74%');
+        expect(format.formatPercentage(0.745, 0, { useAGPFormat: true })).to.equal('74%');
+        expect(format.formatPercentage(0.7135, 1, { useAGPFormat: true })).to.equal('71.4%');
+        expect(format.formatPercentage(0.7145, 1, { useAGPFormat: true })).to.equal('71.4%');
+      });
+    });
+
+    describe('showLessThanOne', () => {
+      it('should return `<1%` for values above 0% and below 1%', () => {
+        expect(format.formatPercentage(0.0001, 0, { showLessThanOne: true })).to.equal('<1%');
+        expect(format.formatPercentage(0.004, 0, { showLessThanOne: true })).to.equal('<1%'); // would round to 0%
+        expect(format.formatPercentage(0.006, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('<1%'); // would round to 1%
+        expect(format.formatPercentage(0.0099, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('<1%');
+      });
+
+      it('should format values of 0% and of 1% or above as usual', () => {
+        expect(format.formatPercentage(0, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('0%');
+        expect(format.formatPercentage(0.01, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('1%');
+        expect(format.formatPercentage(0.29 / 29, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('1%'); // 0.009999999999999998
+        expect(format.formatPercentage(0.014, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('1%');
+        expect(format.formatPercentage(NaN, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('--%');
+      });
+
+      it('should not return `<1%` when the option is not set', () => {
+        expect(format.formatPercentage(0.004)).to.equal('0%');
+        expect(format.formatPercentage(0.006, 0, { useAGPFormat: true })).to.equal('1%');
       });
     });
   });
@@ -229,6 +251,23 @@ describe('format', () => {
       expect(format.formatStatsPercentage(0.085001)).to.equal('9');
       expect(format.formatStatsPercentage(0.095)).to.equal('10');
       expect(format.formatStatsPercentage(0.295)).to.equal('30');
+    });
+
+    describe('showLessThanOne', () => {
+      it('should return `<1` for values above 0% and below 1%', () => {
+        expect(format.formatStatsPercentage(0.0001, { showLessThanOne: true })).to.equal('<1');
+        expect(format.formatStatsPercentage(0.003, { showLessThanOne: true })).to.equal('<1'); // would round to 0
+        expect(format.formatStatsPercentage(0.0095, { showLessThanOne: true })).to.equal('<1'); // would round to 1
+        expect(format.formatStatsPercentage(0.0099, { showLessThanOne: true })).to.equal('<1');
+      });
+
+      it('should format values of 0% and of 1% or above as usual', () => {
+        expect(format.formatStatsPercentage(0, { showLessThanOne: true })).to.equal('0');
+        expect(format.formatStatsPercentage(0.01, { showLessThanOne: true })).to.equal('1');
+        expect(format.formatStatsPercentage(0.29 / 29, { showLessThanOne: true })).to.equal('1'); // 0.009999999999999998
+        expect(format.formatStatsPercentage(0.015, { showLessThanOne: true })).to.equal('2');
+        expect(format.formatStatsPercentage(NaN, { showLessThanOne: true })).to.equal('--');
+      });
     });
   });
 

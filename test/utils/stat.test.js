@@ -581,6 +581,65 @@ describe('stat', () => {
         });
       });
 
+      it('should return `<1` for the `veryLow` datum only, when it is above 0% and below 1%', () => {
+        const customOpts = opts({
+          data: {
+            total: {
+              value: 10,
+            },
+          },
+        });
+
+        expect(stat.formatDatum({
+          id: 'veryLow',
+          value: 0.049, // 0.49%
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '<1',
+          suffix: '%',
+        });
+
+        expect(stat.formatDatum({
+          id: 'veryLow',
+          value: 0.099, // 0.99%
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '<1',
+          suffix: '%',
+        });
+
+        expect(stat.formatDatum({
+          id: 'veryLow',
+          value: 0,
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '0',
+          suffix: '%',
+        });
+
+        expect(stat.formatDatum({
+          id: 'veryLow',
+          value: 0.1, // 1%
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '1',
+          suffix: '%',
+        });
+
+        // Other ranges keep their rounded values
+        expect(stat.formatDatum({
+          id: 'low',
+          value: 0.049, // 0.49%
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '0',
+          suffix: '%',
+        });
+
+        expect(stat.formatDatum({
+          id: 'veryHigh',
+          value: 0.099, // 0.99%
+        }, statFormats.percentage, customOpts)).to.include({
+          value: '1',
+          suffix: '%',
+        });
+      });
+
       it('should return the empty placeholder text and id when `value < 0`', () => {
         const customOpts = opts({
           data: {
@@ -878,6 +937,44 @@ describe('stat', () => {
         });
       });
     });
+
+    describe('returns veryLow unrounded when it is above 0% and below 1%', () => {
+      it('when veryLow would have rounded to 0%', () => {
+        const timeInRanges = {
+          veryLow: 0.004,
+          low: 0.004,
+          target: 0.7,
+          high: 0.288,
+          veryHigh: 0.004,
+        };
+
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.004, // displays as <1%
+          low: 0,
+          target: 0.7,
+          high: 0.3, // value increased to ensure sum of the rounded values is 100%
+          veryHigh: 0,
+        });
+      });
+
+      it('when veryLow would have rounded to 1%', () => {
+        const timeInRanges = {
+          veryLow: 0.006,
+          low: 0.006,
+          target: 0.7,
+          high: 0.282,
+          veryHigh: 0.006,
+        };
+
+        expect(stat.reconcileTIRPercentages(timeInRanges)).to.deep.equal({
+          veryLow: 0.006, // displays as <1%
+          low: 0.01,
+          target: 0.7,
+          high: 0.27, // value decreased to ensure sum of the rounded values is 100%
+          veryHigh: 0.01,
+        });
+      });
+    });
   });
 
   describe('reconcileTIRDatumValues', () => {
@@ -935,7 +1032,7 @@ describe('stat', () => {
           title: 'Avg. Daily Time In Range',
           data: {
             data: [
-              { id: 'veryLow', value: 864000 },
+              { id: 'veryLow', value: 630218.8259812435 }, // 0.73%, unrounded so that it displays as <1%
               { id: 'low', value: 864000 },
               { id: 'target', value: 46656000 },
               { id: 'high', value: 38016000 },
