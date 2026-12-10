@@ -112,11 +112,11 @@ export function agpCGMText(patient, data, opts = {}) {
 
   const timeInRanges = reconcileTIRPercentages(timeInRangeProportions);
 
-  const percentInVeryHigh = formatPercentage(timeInRanges.veryHigh, 0, true);
-  const percentInHigh = formatPercentage(timeInRanges.high, 0, true);
-  const percentInTarget = formatPercentage(timeInRanges.target, 0, true);
-  const percentInLow = formatPercentage(timeInRanges.low, 0, true);
-  const percentInVeryLow = formatPercentage(timeInRanges.veryLow, 0, true);
+  const percentInVeryHigh = formatPercentage(timeInRanges.veryHigh, 0, { useAGPFormat: true });
+  const percentInHigh = formatPercentage(timeInRanges.high, 0, { useAGPFormat: true });
+  const percentInTarget = formatPercentage(timeInRanges.target, 0, { useAGPFormat: true });
+  const percentInLow = formatPercentage(timeInRanges.low, 0, { useAGPFormat: true });
+  const percentInVeryLow = formatPercentage(timeInRanges.veryLow, 0, { useAGPFormat: true, showLessThanOne: true });
 
   const avgGlucose = averageGlucose ? formatDatum({ value: averageGlucose }, 'bgValue', { bgPrefs, useAGPFormat: true })?.value : null;
   const gmi = formatDatum({ value: glucoseManagementIndicatorAGP }, 'gmi', { bgPrefs, useAGPFormat: true })?.value;
@@ -150,7 +150,7 @@ export function agpCGMText(patient, data, opts = {}) {
   clipboardText += textUtil.buildTextLine(t('{{highRange}}   {{percentInHigh}}', { highRange, percentInHigh }));
   clipboardText += textUtil.buildTextLine(t('{{targetRange}}   {{percentInTarget}}', { targetRange, percentInTarget }));
   clipboardText += textUtil.buildTextLine(t('{{lowRange}}   {{percentInLow}}', { lowRange, percentInLow }));
-  clipboardText += textUtil.buildTextLine(t('{{- veryLowRange}}   {{percentInVeryLow}}', { veryLowRange, percentInVeryLow }));
+  clipboardText += textUtil.buildTextLine(t('{{- veryLowRange}}   {{- percentInVeryLow}}', { veryLowRange, percentInVeryLow }));
   clipboardText += textUtil.buildTextLine('');
   clipboardText += textUtil.buildTextLine(t('Avg. Glucose (CGM): {{avgGlucose}} {{- bgUnits}}', { avgGlucose, bgUnits }));
   clipboardText += textUtil.buildTextLine(t('% Time CGM Active: {{ cgmActive }}%', { cgmActive }));

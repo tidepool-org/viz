@@ -22,7 +22,13 @@ import {
 } from './constants';
 
 import { getPumpVocabulary, getSettingsOverrides } from './device';
-import { bankersRound, formatDecimalNumber, formatBgValue, formatStatsPercentage } from './format';
+import {
+  bankersRound,
+  formatDecimalNumber,
+  formatBgValue,
+  formatStatsPercentage,
+  isLessThanOnePercent,
+} from './format';
 import { formatDuration } from './datetime';
 
 const t = i18next.t.bind(i18next);
@@ -212,7 +218,7 @@ export const formatDatum = (datum = {}, format, opts = {}) => {
     case statFormats.percentage:
       if (total && total >= 0) {
         value = _.max([value, 0]);
-        value = formatStatsPercentage(value / total);
+        value = formatStatsPercentage(value / total, { showLessThanOne: id === 'veryLow' });
         suffix = '%';
       } else {
         disableStat();
@@ -301,6 +307,7 @@ export const formatDatum = (datum = {}, format, opts = {}) => {
  * @returns {Object} an object with values corrected to sum up to 100%
  * - if the values do not sum up to 100%, the 'high' range is adjusted to compensate
  * - in specific edge cases, the values may still sum up to 101%
+ * - a 'veryLow' value above 0% and below 1% is returned unrounded, so that it displays as '<1%'
  */
 export const reconcileTIRPercentages = (timeInRanges) => {
   const DECIMAL_PRECISION = 2;
@@ -333,6 +340,12 @@ export const reconcileTIRPercentages = (timeInRanges) => {
   if (newHigh > 1) newHigh = 1;
 
   modifiedTimeInRanges.high = bankersRound(newHigh, DECIMAL_PRECISION);
+
+  // A 'veryLow' value above 0% and below 1% displays as '<1%' rather than as 0% or 1%, so we
+  // hand it back unrounded. The other ranges keep the values calculated above.
+  if (isLessThanOnePercent(timeInRanges.veryLow)) {
+    modifiedTimeInRanges.veryLow = timeInRanges.veryLow;
+  }
 
   return modifiedTimeInRanges;
 };
