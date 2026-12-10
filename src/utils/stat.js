@@ -217,8 +217,11 @@ export const formatDatum = (datum = {}, format, opts = {}) => {
 
     case statFormats.percentage:
       if (total && total >= 0) {
+        // We render values between 0 and 1 as '<1%' only for 'Very Low' stat
+        const showLessThanOne = id === 'veryLow';
+
         value = _.max([value, 0]);
-        value = formatStatsPercentage(value / total, { showLessThanOne: id === 'veryLow' });
+        value = formatStatsPercentage(value / total, { showLessThanOne });
         suffix = '%';
       } else {
         disableStat();
