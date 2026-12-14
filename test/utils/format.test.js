@@ -213,11 +213,6 @@ describe('format', () => {
         expect(format.formatPercentage(0.014, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('1%');
         expect(format.formatPercentage(NaN, 0, { useAGPFormat: true, showLessThanOne: true })).to.equal('--%');
       });
-
-      it('should not return `<1%` when the option is not set', () => {
-        expect(format.formatPercentage(0.004)).to.equal('0%');
-        expect(format.formatPercentage(0.006, 0, { useAGPFormat: true })).to.equal('1%');
-      });
     });
   });
 

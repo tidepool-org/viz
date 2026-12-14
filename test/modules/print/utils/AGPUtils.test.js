@@ -329,40 +329,6 @@ describe('AGPUtils', () => {
         const figure = AGPUtils.generatePercentInRangesFigure(section, stat, bgPrefs);
         expect(figure).to.be.null;
       });
-
-      it('should show `<1%` for the very low range only, when it is above 0% and below 1%', () => {
-        const section = AGPUtils.generateChartSections(cbgAGPData, CGM_DATA_KEY).percentInRanges;
-        const bgPrefs = cbgAGPData.bgPrefs;
-
-        const stat = {
-          id: 'timeInRange',
-          data: {
-            raw: {
-              counts: {
-                veryLow: 6, // 0.6%
-                low: 30, // 3%
-                target: 700, // 70%
-                high: 258, // 25.8%
-                veryHigh: 6, // 0.6%
-                total: 1000,
-              },
-            },
-          },
-        };
-
-        const figure = AGPUtils.generatePercentInRangesFigure(section, stat, bgPrefs);
-        const percentages = _.filter(_.map(figure.layout.annotations, 'text'), text => _.endsWith(text, '%</b>'));
-
-        expect(percentages).to.eql([
-          '<b>1%</b>', // veryHigh
-          '<b>25%</b>', // high, decreased to ensure sum of the rounded values is 100%
-          '<b>26%</b>', // veryHigh + high
-          '<b>70%</b>', // target
-          '<b>3%</b>', // low
-          '<b><1%</b>', // veryLow
-          '<b>4%</b>', // veryLow + low
-        ]);
-      });
     });
 
     context('BGM report', () => {

@@ -204,6 +204,7 @@ export function formatStatsPercentage(value, opts = {}) {
   const { showLessThanOne = false } = opts;
 
   if (Number.isNaN(value)) return '--';
+
   if (showLessThanOne && isLessThanOnePercent(value)) return '<1';
 
   const percentage = value * 100;

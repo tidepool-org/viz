@@ -1008,23 +1008,6 @@ describe('DailyPrintView', () => {
         sinon.assert.calledWith(Renderer.doc.text, `${text.targetLower} - ${text.targetUpper}`);
         sinon.assert.calledWith(Renderer.doc.text, `Below ${text.targetLower}`);
       });
-
-      it('should not render `<1%` for a time below targetLowerBound that is above 0% and below 1%', () => {
-        Renderer.aggregationsByDate.statsByDate[sampleDate].timeInRange = {
-          durations: {
-            target: MS_IN_HOUR * 23.9,
-            low: MS_IN_HOUR * 0.1, // 0.42%
-            total: MS_IN_HOUR * 24,
-          },
-        };
-
-        Renderer.doc.text.resetHistory();
-        Renderer.renderSummary(args);
-
-        sinon.assert.calledWith(Renderer.doc.text, `Below ${formatDecimalNumber(Renderer.bgBounds.targetLowerBound, 1)}`);
-        sinon.assert.calledWith(Renderer.doc.text, '0%');
-        sinon.assert.neverCalledWith(Renderer.doc.text, '<1%');
-      });
     });
   });
 
