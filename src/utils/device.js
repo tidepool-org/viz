@@ -220,29 +220,58 @@ export function deriveLabel(deviceId, upload) {
       label = t('twiist');
     } else {
       label = _.reject([deviceManufacturer, deviceModel], _.isEmpty).join(' ');
+      if (deviceManufacturer === 'Tandem' && isContinuous) label = `${label} (${t('from Tandem Account')})`;
     }
   } else if (isTrio(upload)) {
     label = 'Trio';
   }
 
-  if (deviceId.indexOf('tandemCIQ') === 0) label = [label, `(${t('Control-IQ')})`].join(' ');
-
   return label;
+}
+
+/**
+ * Get a device's name without its serial number
+ * @param {Object} device a device object from the DataUtil instance "devices" property
+ * @param {Array<Object>} [devices] the devices listed alongside this one
+ * @returns {String|null} the friendly name, else the label, else the id, else null; with
+ *   "(Control-IQ)" appended when the same pump's pre-Control-IQ entry is also listed
+ */
+function baseDeviceName(device, devices = []) {
+  const { label, id } = device;
+  const friendlyName = device.deviceName !== 'Unknown' && device.deviceName;
+  const name = friendlyName || label || id || null;
+
+  // Uploaders without Control-IQ support gave Control-IQ pumps a `tandem` id, not `tandemCIQ`
+  const preCIQId = _.startsWith(id, 'tandemCIQ') && id.replace('tandemCIQ', 'tandem');
+  if (name && preCIQId && _.some(devices, { id: preCIQId })) return `${name} (${t('Control-IQ')})`;
+
+  return name;
 }
 
 /**
  * Get the render-friendly name for a device
  * @param {Object} device a device object from the DataUtil instance "devices" property
- * @returns {String|null} render-friendly name for device or null if unable
+ * @param {Object} [opts]
+ * @param {Array<Object>} [opts.devices] the devices listed alongside this one
+ * @returns {String|null} render-friendly name for device or null if unable; a Tandem pump's
+ *   name ends with its serial number when another listed device has the same name
  */
-export function getDeviceName(device) {
-  if (!!device.deviceName && device.deviceName !== 'Unknown') return device.deviceName;
+export function getDeviceName(device, opts = {}) {
+  const { devices = [] } = opts;
+  const { id, serialNumber } = device;
+  const name = baseDeviceName(device, devices);
+  const hasSerial = !!serialNumber && serialNumber !== 'Unknown';
 
-  if (!!device.label) return device.label;
+  if (
+    name
+    && hasSerial
+    && _.startsWith(id, 'tandem')
+    && _.some(devices, d => d.id !== id && baseDeviceName(d, devices) === name)
+  ) {
+    return `${name} (${t('Serial #: {{serial}}', { serial: serialNumber })})`;
+  }
 
-  if (!!device.id) return device.id;
-
-  return null;
+  return name;
 }
 
 /**
@@ -252,7 +281,7 @@ export function getDeviceName(device) {
  */
 export function getDeviceNames(deviceList = []) {
   return _.chain(deviceList)
-    .map(d => getDeviceName(d))
+    .map(d => getDeviceName(d, { devices: deviceList }))
     .compact()
     .uniq()
     .value();

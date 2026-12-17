@@ -4854,7 +4854,7 @@ describe('DataUtil', () => {
       ]);
     });
 
-    it('should add (Control-IQ) to a control-iq device label', () => {
+    it('should label a device by its upload\'s manufacturer and model', () => {
       initDataUtil([uploadData[0]]);
       delete(dataUtil.devices);
 
@@ -4866,7 +4866,7 @@ describe('DataUtil', () => {
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'tandemCIQ12345',
-          label: 'Tandem 12345 (Control-IQ)',
+          label: 'Tandem 12345',
           deviceName: 'Tandem CIQ',
           pump: true,
           serialNumber: 'sn-0',
@@ -4927,7 +4927,7 @@ describe('DataUtil', () => {
           oneMinCgmSampleInterval: false,
           id: 'tandemCIQ12345',
           deviceName: 'Tandem CIQ',
-          label: 'Tandem 12345 (Control-IQ)',
+          label: 'Tandem 12345',
           pump: true,
           serialNumber: 'sn-0',
         },
@@ -6472,7 +6472,7 @@ describe('DataUtil', () => {
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345 (Control-IQ)', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
+        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
         { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
       ]);
 
@@ -6507,7 +6507,7 @@ describe('DataUtil', () => {
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
         { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345 (Control-IQ)', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
+        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
         { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
       ]);
 
