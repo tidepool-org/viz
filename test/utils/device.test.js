@@ -533,9 +533,9 @@ describe('device utility functions', () => {
         expect(device.getDeviceName(pump, { devices: [pump, replacement] }))
           .to.equal('Tandem 1000354 (Serial #: 1234567)');
 
-        const cloudLabel = 'Tandem Mobi (from Tandem Account)';
-        const cloudPump = { id: 'tandemCIQcloud:pumper-id:1234567', label: cloudLabel, serialNumber: '1234567' };
-        const cloudReplacement = { id: 'tandemCIQcloud:pumper-id:7654321', label: cloudLabel, serialNumber: '7654321' };
+        const cloud = { label: 'Tandem Mobi', fromTandemAccount: true };
+        const cloudPump = { ...cloud, id: 'tandemCIQcloud:pumper-id:1234567', serialNumber: '1234567' };
+        const cloudReplacement = { ...cloud, id: 'tandemCIQcloud:pumper-id:7654321', serialNumber: '7654321' };
         expect(device.getDeviceName(cloudPump, { devices: [cloudPump, cloudReplacement] }))
           .to.equal('Tandem Mobi (from Tandem Account) (Serial #: 1234567)');
       });
@@ -579,9 +579,9 @@ describe('device utility functions', () => {
       });
 
       it('appends "(Control-IQ)" to a cloud pump with a pre-Control-IQ cloud entry', () => {
-        const cloudLabel = 'Tandem Mobi (from Tandem Account)';
-        const cloudPreCIQ = { id: 'tandemcloud:pumper-id:1234567', label: cloudLabel, serialNumber: '1234567' };
-        const cloudPump = { id: 'tandemCIQcloud:pumper-id:1234567', label: cloudLabel, serialNumber: '1234567' };
+        const cloud = { label: 'Tandem Mobi', fromTandemAccount: true, serialNumber: '1234567' };
+        const cloudPreCIQ = { ...cloud, id: 'tandemcloud:pumper-id:1234567' };
+        const cloudPump = { ...cloud, id: 'tandemCIQcloud:pumper-id:1234567' };
         expect(device.getDeviceName(cloudPump, { devices: [cloudPreCIQ, cloudPump] }))
           .to.equal('Tandem Mobi (from Tandem Account) (Control-IQ)');
       });
@@ -589,6 +589,19 @@ describe('device utility functions', () => {
       it('does not append "(Control-IQ)" for another pump\'s pre-Control-IQ entry', () => {
         const otherPreCIQ = { id: 'tandem10003547654321', label, serialNumber: '7654321' };
         expect(device.getDeviceName(pump, { devices: [otherPreCIQ, pump] })).to.equal('Tandem 1000354 (Serial #: 1234567)');
+      });
+    });
+
+    describe('Tandem pumps from a Tandem Account', () => {
+      const cloudPump = { id: 'tandemCIQcloud:pumper-id:1234567', label: 'Tandem 1000354', fromTandemAccount: true };
+
+      it('appends "(from Tandem Account)" to the friendly name', () => {
+        expect(device.getDeviceName({ ...cloudPump, deviceName: 'Tandem t:slim X2' }))
+          .to.equal('Tandem t:slim X2 (from Tandem Account)');
+      });
+
+      it('appends "(from Tandem Account)" to the label when there is no friendly name', () => {
+        expect(device.getDeviceName(cloudPump)).to.equal('Tandem 1000354 (from Tandem Account)');
       });
     });
   });
@@ -611,10 +624,19 @@ describe('device utility functions', () => {
     it('leaves the serial number off a Tandem pump whose name is unique', () => {
       const devices = [
         { id: 'tandemCIQ10003541234567', label, serialNumber: '1234567' },
-        { id: 'tandemCIQcloud:pumper-id:7654321', label: 'Tandem Mobi (from Tandem Account)', serialNumber: '7654321' },
+        { id: 'tandemCIQcloud:pumper-id:7654321', label: 'Tandem Mobi', fromTandemAccount: true, serialNumber: '7654321' },
       ];
 
       expect(device.getDeviceNames(devices)).to.eql([label, 'Tandem Mobi (from Tandem Account)']);
+    });
+
+    it('keeps the same pump\'s Tandem Account and uploader entries apart without serial numbers', () => {
+      const devices = [
+        { id: 'tandemCIQcloud:pumper-id:1234567', deviceName: 'Tandem t:slim X2', fromTandemAccount: true, serialNumber: '1234567' },
+        { id: 'tandemCIQ10003541234567', deviceName: 'Tandem t:slim X2', serialNumber: '1234567' },
+      ];
+
+      expect(device.getDeviceNames(devices)).to.eql(['Tandem t:slim X2 (from Tandem Account)', 'Tandem t:slim X2']);
     });
 
     it('returns one name for devices with the same name', () => {
@@ -680,9 +702,9 @@ describe('device utility functions', () => {
       expect(device.deriveLabel('MysteryDevice', {})).to.equal('MysteryDevice');
     });
 
-    it('appends "(from Tandem Account)" for a continuous Tandem-manufactured upload', () => {
+    it('joins manufacturer and model for a continuous Tandem-manufactured upload', () => {
       const upload = { dataSetType: 'continuous', deviceManufacturers: ['Tandem'], deviceModel: 'Mobi' };
-      expect(device.deriveLabel('tandemCIQcloud:pumper-id:1234567', upload)).to.equal('Tandem Mobi (from Tandem Account)');
+      expect(device.deriveLabel('tandemCIQcloud:pumper-id:1234567', upload)).to.equal('Tandem Mobi');
     });
   });
 });

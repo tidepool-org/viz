@@ -4849,8 +4849,8 @@ describe('DataUtil', () => {
 
       dataUtil.setDevices();
       expect(dataUtil.devices).to.eql([
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'device1', label: 'device1', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'device2', label: 'device2', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'device1', label: 'device1', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'device2', label: 'device2', deviceName: '', pump: false, serialNumber: undefined },
       ]);
     });
 
@@ -4863,6 +4863,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'tandemCIQ12345',
@@ -4892,6 +4893,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'tandem12345',
@@ -4912,6 +4914,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'tandem12345',
@@ -4923,6 +4926,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'tandemCIQ12345',
@@ -4954,6 +4958,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: true,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'HealthKit twiist 12345',
@@ -4987,6 +4992,7 @@ describe('DataUtil', () => {
         {
           bgm: true,
           cgm: true,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'MyAbbott123',
@@ -4996,6 +5002,25 @@ describe('DataUtil', () => {
           serialNumber: undefined
         },
       ]);
+    });
+
+    it('should flag a device whose labeling upload is continuous Tandem data', () => {
+      initDataUtil([{
+        ...uploadData[0],
+        deviceId: 'tandemCIQcloud:pumper-id:1234567',
+        deviceName: 'Tandem t:slim X2',
+        deviceModel: '1000354',
+        dataSetType: 'continuous',
+      }]);
+
+      delete(dataUtil.devices);
+      dataUtil.setDevices();
+
+      expect(dataUtil.devices[0]).to.include({
+        fromTandemAccount: true,
+        label: 'Tandem 1000354',
+        deviceName: 'Tandem t:slim X2',
+      });
     });
 
     it('should add set the proper device label for Sequel data', () => {
@@ -5023,6 +5048,7 @@ describe('DataUtil', () => {
         {
           bgm: true,
           cgm: true,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: true,
           id: 'MySequel123',
@@ -5053,6 +5079,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: true,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'MyDexcom123',
@@ -5081,6 +5108,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'MyTrio123',
@@ -5123,6 +5151,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: false,
           oneMinCgmSampleInterval: false,
           id: 'MyTrio123',
@@ -5201,6 +5230,7 @@ describe('DataUtil', () => {
         {
           bgm: false,
           cgm: false,
+          fromTandemAccount: false,
           hasPumpSettings: true,
           oneMinCgmSampleInterval: false,
           id: 'Apple Inc._iPhone',
@@ -6468,12 +6498,12 @@ describe('DataUtil', () => {
       expect(result.size).to.equal(38);
 
       expect(result.devices).to.eql([
-        { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'Test Page Data - 123', label: 'Test Page Data - 123', deviceName: 'Tidepool Loop DeviceName', pump: true, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
-        { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'Test Page Data - 123', label: 'Test Page Data - 123', deviceName: 'Tidepool Loop DeviceName', pump: true, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
       ]);
 
       expect(result.excludedDevices).to.eql([]);
@@ -6503,12 +6533,12 @@ describe('DataUtil', () => {
       expect(result.size).to.equal(38);
 
       expect(result.devices).to.eql([
-        { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'Test Page Data - 123', label: 'Test Page Data - 123', deviceName: 'Tidepool Loop DeviceName', pump: true, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
-        { bgm: false, cgm: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
-        { bgm: false, cgm: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'Test Page Data - 123', label: 'Test Page Data - 123', deviceName: 'Tidepool Loop DeviceName', pump: true, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'AbbottFreeStyleLibre-XXX-XXXX', label: 'AbbottFreeStyleLibre-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'Dexcom-XXX-XXXX', label: 'Dexcom-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'OneTouch-XXX-XXXX', label: 'OneTouch-XXX-XXXX', deviceName: '', pump: false, serialNumber: undefined },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: false, oneMinCgmSampleInterval: false, id: 'tandemCIQ12345', label: 'Tandem 12345', deviceName: 'Tandem CIQ', pump: true, serialNumber: 'sn-0' },
+        { bgm: false, cgm: false, fromTandemAccount: false, hasPumpSettings: true, oneMinCgmSampleInterval: false, id: 'DevId0987654321', label: 'DevId0987654321', deviceName: '', pump: false, serialNumber: undefined },
       ]);
 
       expect(result.excludedDevices).to.eql([]);

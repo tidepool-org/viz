@@ -220,7 +220,6 @@ export function deriveLabel(deviceId, upload) {
       label = t('twiist');
     } else {
       label = _.reject([deviceManufacturer, deviceModel], _.isEmpty).join(' ');
-      if (deviceManufacturer === 'Tandem' && isContinuous) label = `${label} (${t('from Tandem Account')})`;
     }
   } else if (isTrio(upload)) {
     label = 'Trio';
@@ -234,12 +233,14 @@ export function deriveLabel(deviceId, upload) {
  * @param {Object} device a device object from the DataUtil instance "devices" property
  * @param {Array<Object>} [devices] the devices listed alongside this one
  * @returns {String|null} the friendly name, else the label, else the id, else null; with
- *   "(Control-IQ)" appended when the same pump's pre-Control-IQ entry is also listed
+ *   "(from Tandem Account)" appended for Tandem cloud data, and "(Control-IQ)" appended when
+ *   the same pump's pre-Control-IQ entry is also listed
  */
 function baseDeviceName(device, devices = []) {
-  const { label, id } = device;
+  const { label, id, fromTandemAccount } = device;
   const friendlyName = device.deviceName !== 'Unknown' && device.deviceName;
-  const name = friendlyName || label || id || null;
+  let name = friendlyName || label || id || null;
+  if (name && fromTandemAccount) name = `${name} (${t('from Tandem Account')})`;
 
   // Uploaders without Control-IQ support gave Control-IQ pumps a `tandem` id, not `tandemCIQ`
   const preCIQId = _.startsWith(id, 'tandemCIQ') && id.replace('tandemCIQ', 'tandem');
