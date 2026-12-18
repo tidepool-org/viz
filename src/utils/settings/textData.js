@@ -38,7 +38,8 @@ function displayedDeviceName(metaData, settings, manufacturer) {
   // Loop-family uploads report `Unknown`, which several devices can share
   const serial = settings?.deviceSerialNumber;
   const device = serial && serial !== 'Unknown' && _.find(metaData?.devices, { serialNumber: serial });
-  return (device && getDeviceName(device)) || deviceName(manufacturer);
+  const name = device && getDeviceName(device, { devices: metaData.devices });
+  return name || deviceName(manufacturer);
 }
 
 /**
