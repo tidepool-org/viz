@@ -32,13 +32,17 @@ const t = i18next.t.bind(i18next);
  * @param  {Object} settings      the pumpSettings datum currently displayed
  * @param  {String} manufacturer  manufacturer key of the displayed settings
  *
- * @return {String}  name of the device sharing the settings' serial number, else the manufacturer's display name
+ * @return {String}  name of the settings' device, else of the device sharing the settings'
+ *   serial number, else the manufacturer's display name
  */
 function displayedDeviceName(metaData, settings, manufacturer) {
+  const devices = metaData?.devices;
+  const id = settings?.deviceId;
   // Loop-family uploads report `Unknown`, which several devices can share
   const serial = settings?.deviceSerialNumber;
-  const device = serial && serial !== 'Unknown' && _.find(metaData?.devices, { serialNumber: serial });
-  const name = device && getDeviceName(device, { devices: metaData.devices });
+  const device = (id && _.find(devices, { id }))
+    || (serial && serial !== 'Unknown' && _.find(devices, { serialNumber: serial }));
+  const name = device && getDeviceName(device, { devices });
   return name || deviceName(manufacturer);
 }
 

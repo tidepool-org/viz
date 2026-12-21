@@ -55,7 +55,9 @@ class SettingsPrintView extends PrintView {
     this.deviceLabels = getPumpVocabulary(this.manufacturer);
 
     const devices = data?.metaData?.devices || [];
-    this.deviceInMetaData = _.find(devices, d => d.serialNumber === this.deviceMeta.serial);
+    const { deviceId } = this.latestPumpUpload.settings;
+    this.deviceInMetaData = (deviceId && _.find(devices, { id: deviceId }))
+      || _.find(devices, d => d.serialNumber === this.deviceMeta.serial);
 
     this.doc.addPage();
   }

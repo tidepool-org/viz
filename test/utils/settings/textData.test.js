@@ -206,5 +206,23 @@ describe('[settings] text data utils', () => {
       expect(text).to.include(`${deviceBlockHeading}Tandem 1000354\n`);
       expect(text).to.not.include('Serial #');
     });
+
+    describe('with a USB and a cloud device sharing the serial number', () => {
+      const usbDevice = tandemDevice;
+      const cloudDevice = { ...tandemDevice, id: `tandemCIQcloud:${serial}`, fromTandemAccount: true };
+      const buildText = (deviceId, devices) => textData.tandemText(
+        patient, { ...tandemMultirateData, deviceId }, MGDL_UNITS, { metaData: { devices } }
+      );
+
+      _.each({ 'USB first': [usbDevice, cloudDevice], 'cloud first': [cloudDevice, usbDevice] }, (devices, order) => {
+        it(`should name the device the settings came from, ${order}`, () => {
+          const usbText = buildText(usbDevice.id, devices);
+          expect(usbText).to.include(`${deviceBlockHeading}Tandem 1000354\n`);
+          expect(usbText).to.not.include('from Tandem Account');
+
+          expect(buildText(cloudDevice.id, devices)).to.include(`${deviceBlockHeading}Tandem 1000354 (from Tandem Account)\n`);
+        });
+      });
+    });
   });
 });
