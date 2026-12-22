@@ -558,7 +558,7 @@ describe('StatUtil', () => {
       const result = statUtil.getBgExtentsData();
       expect(result.bgMin).to.equal(49.99999999999999);
       expect(result.bgMax).to.equal(260);
-      expect(result.bgDaysWorn).to.equal(1);
+      expect(result.bg24hPeriodsWorn).to.equal(1);
       expect(result.newestDatum.id).to.equal(cbgData[4].id);
       expect(result.oldestDatum.id).to.equal(cbgData[0].id);
     });
@@ -568,9 +568,20 @@ describe('StatUtil', () => {
       const result = statUtil.getBgExtentsData();
       expect(result.bgMin).to.equal(60);
       expect(result.bgMax).to.equal(270);
-      expect(result.bgDaysWorn).to.equal(1);
+      expect(result.bg24hPeriodsWorn).to.equal(1);
       expect(result.newestDatum.id).to.equal(smbgData[4].id);
       expect(result.oldestDatum.id).to.equal(smbgData[0].id);
+    });
+
+    it('should return the days worn as 24 hour periods from the start of the endpoints', () => {
+      // The cbg data from 00:30 on Feb 1 to 00:00 on Feb 2 falls on 2 dates, but within 1 period
+      filterEndpoints([
+        '2018-02-01T00:20:00.000Z',
+        '2018-02-08T00:20:00.000Z',
+      ]);
+
+      statUtil.bgSource = 'cbg';
+      expect(statUtil.getBgExtentsData().bg24hPeriodsWorn).to.equal(1);
     });
   });
 

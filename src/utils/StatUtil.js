@@ -77,18 +77,24 @@ export class StatUtil {
     if (newestDatum) this.dataUtil.normalizeDatumOut(newestDatum, ['msPer24', 'localDate']);
     if (oldestDatum) this.dataUtil.normalizeDatumOut(oldestDatum, ['msPer24', 'localDate']);
 
-    let bgDaysWorn;
+    let bg24hPeriodsWorn;
 
     if (rawBgData.length < 2) {
-      bgDaysWorn = rawBgData.length;
+      bg24hPeriodsWorn = rawBgData.length;
     } else {
-      bgDaysWorn = moment.utc(newestDatum?.localDate).diff(moment.utc(oldestDatum?.localDate), 'days', true) + 1;
+      const timezone = getTimezoneFromTimePrefs(this.timePrefs);
+      const periodStart = this.endpoints[0] || moment.utc(oldestDatum.time).tz(timezone).startOf('day').valueOf();
+
+      const newestDatumPeriodIdx = moment.utc(newestDatum.time).tz(timezone).diff(periodStart, 'days');
+      const oldestDatumPeriodIdx = moment.utc(oldestDatum.time).tz(timezone).diff(periodStart, 'days');
+
+      bg24hPeriodsWorn = newestDatumPeriodIdx - oldestDatumPeriodIdx + 1;
     }
 
     const data = {
       bgMax: _.get(_.maxBy(bgData, 'value'), 'value', null),
       bgMin: _.get(_.minBy(bgData, 'value'), 'value', null),
-      bgDaysWorn,
+      bg24hPeriodsWorn,
       newestDatum,
       oldestDatum,
     };

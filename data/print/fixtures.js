@@ -16,6 +16,7 @@
  */
 
 import _ from 'lodash';
+import moment from 'moment-timezone';
 
 import types from '../types';
 import { THREE_HRS } from '../../src/utils/datetime';
@@ -1116,6 +1117,14 @@ const agpDataByDate = bgSource => ({
   ] },
 });
 
+// Converts stats by calendar date to the shape of the `statsBy24hPeriod` aggregation
+const toStatsBy24hPeriod = statsByDate => _.transform(statsByDate, (result, stats, date) => {
+  const start = moment.tz(date, timePrefs.timezoneName);
+  const end = start.clone().add(1, 'day');
+
+  result[start.toISOString()] = { start: start.valueOf(), end: end.valueOf(), stats }; // eslint-disable-line no-param-reassign
+}, {});
+
 export const createAGPData = bgSource => ({
   timePrefs,
   bgPrefs,
@@ -1136,7 +1145,7 @@ export const createAGPData = bgSource => ({
         activeDays: 14,
       },
       aggregationsByDate: {
-        statsByDate: {
+        statsBy24hPeriod: toStatsBy24hPeriod({
           '2023-03-16': {
             bgExtents: {
               newestDatum: {
@@ -1445,7 +1454,7 @@ export const createAGPData = bgSource => ({
               count: 282,
             },
           },
-        },
+        }),
         dataByDate: agpDataByDate(bgSource),
       },
       stats: {
@@ -1485,7 +1494,7 @@ export const createAGPData = bgSource => ({
             msPer24: 37365000,
             localDate: '2023-03-16',
           },
-          bgDaysWorn: 14,
+          bg24hPeriodsWorn: 14,
           bgMin: 52,
           bgMax: 238,
           oldestDatum: {
