@@ -163,7 +163,7 @@ Avg. Daily Time In Range (mg/dL)
 181-250   17%
 70-180   76%
 54-69   3%
-<54   0%
+<54   <1%
 
 Avg. Glucose (CGM): 121 mg/dL
 % Time CGM Active: 99.8%
@@ -190,7 +190,7 @@ Avg. Daily Time In Range (mg/dL)
 181-250   17%
 70-180   76%
 54-69   3%
-<54   0%
+<54   <1%
 
 Avg. Glucose (CGM): 121 mg/dL
 % Time CGM Active: 99.8%
@@ -220,7 +220,7 @@ Avg. Daily Time In Range (mg/dL)
 181-250   17%
 70-180   76%
 54-69   3%
-<54   0%
+<54   <1%
 
 Avg. Glucose (CGM): 121 mg/dL
 % Time CGM Active: 99.8%

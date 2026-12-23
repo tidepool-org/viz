@@ -768,7 +768,7 @@ class DailyPrintView extends PrintView {
           }),
           { indent: statsIndent, continued: true, width: widthWithoutIndent }
         )
-        .text(`${formatPercentage(lowerStat.value / totalCbgDuration)}`, { align: 'right' });
+        .text(`${formatPercentage(lowerStat.value / totalCbgDuration, 0, { showLessThanOne: !!veryLowThreshold })}`, { align: 'right' });
 
       yPos.update();
     }

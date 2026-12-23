@@ -532,7 +532,7 @@ export const generatePercentInRangesFigure = (
       font: {
         size: fontSizes.percentInRanges.values,
       },
-      text: boldText(formatPercentage(timeInRanges[range], 0, true)),
+      text: boldText(formatPercentage(timeInRanges[range], 0, { useAGPFormat: true, showLessThanOne: range === 'veryLow' })),
       x: bracketXExtents[0] + (bracketXExtents[1] - bracketXExtents[0]) / 2,
       xanchor: 'right',
       xshift: -4,
@@ -565,7 +565,7 @@ export const generatePercentInRangesFigure = (
       font: {
         size: fontSizes.percentInRanges.summaries,
       },
-      text: boldText(formatPercentage(combinedRangeSummaryValues[range], 0, true)),
+      text: boldText(formatPercentage(combinedRangeSummaryValues[range], 0, { useAGPFormat: true })),
       x: bracketXExtents[0] + (bracketXExtents[1] - bracketXExtents[0]) / 2,
       xanchor: 'left',
       xshift: section.bgSource === CGM_DATA_KEY ? 3 : 28,
