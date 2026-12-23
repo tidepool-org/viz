@@ -1041,7 +1041,9 @@ class PrintView {
     const labelWidth = this.doc.widthOfString(label) + 10;
     const textColumnWidth = this.width - labelWidth;
 
+    this.doc.font(this.boldFont);
     const textHeight = this.doc.heightOfString(content, { width: textColumnWidth });
+    this.doc.font(this.font);
     let height = textHeight + 7 + 10; // textHeight + bottomPadding + bottomMargin;
 
     if (!deviceNames.length) {

@@ -186,4 +186,43 @@ describe('[settings] text data utils', () => {
       });
     });
   });
+
+  describe('tandemText device block', () => {
+    const serial = tandemMultirateData.deviceSerialNumber;
+    const tandemDevice = { id: 'tandemCIQ10003541234567', label: 'Tandem 1000354', serialNumber: serial };
+
+    it('should name a Tandem pump with its serial number, once, when another pump has the same name', () => {
+      const replacement = { id: 'tandemCIQ10003547654321', label: 'Tandem 1000354', serialNumber: '7654321' };
+      const metaData = { devices: [tandemDevice, replacement] };
+      const text = textData.tandemText(patient, tandemMultirateData, MGDL_UNITS, { metaData });
+
+      expect(text).to.include(`${deviceBlockHeading}Tandem 1000354 (Serial #: ${serial})\n`);
+      expect(text.indexOf('Serial #')).to.equal(text.lastIndexOf('Serial #'));
+    });
+
+    it('should name a Tandem pump without its serial number when its name is unique', () => {
+      const text = textData.tandemText(patient, tandemMultirateData, MGDL_UNITS, { metaData: { devices: [tandemDevice] } });
+
+      expect(text).to.include(`${deviceBlockHeading}Tandem 1000354\n`);
+      expect(text).to.not.include('Serial #');
+    });
+
+    describe('with a USB and a cloud device sharing the serial number', () => {
+      const usbDevice = tandemDevice;
+      const cloudDevice = { ...tandemDevice, id: `tandemCIQcloud:${serial}`, fromTandemAccount: true };
+      const buildText = (deviceId, devices) => textData.tandemText(
+        patient, { ...tandemMultirateData, deviceId }, MGDL_UNITS, { metaData: { devices } }
+      );
+
+      _.each({ 'USB first': [usbDevice, cloudDevice], 'cloud first': [cloudDevice, usbDevice] }, (devices, order) => {
+        it(`should name the device the settings came from, ${order}`, () => {
+          const usbText = buildText(usbDevice.id, devices);
+          expect(usbText).to.include(`${deviceBlockHeading}Tandem 1000354\n`);
+          expect(usbText).to.not.include('from Tandem Account');
+
+          expect(buildText(cloudDevice.id, devices)).to.include(`${deviceBlockHeading}Tandem 1000354 (from Tandem Account)\n`);
+        });
+      });
+    });
+  });
 });
