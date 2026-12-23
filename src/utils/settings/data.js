@@ -399,10 +399,14 @@ export function startTimeAndValue(valueKey) {
 export function insulinSettings(settings, manufacturer, scheduleName) {
   const bgUnits = settings?.units?.bg;
   const deviceLabels = getPumpVocabulary(manufacturer);
-  const maxBasal = _.get(settings, scheduleName ? `basal[${scheduleName}].rateMaximum.value` : 'basal.rateMaximum.value');
-  const maxBolus = _.get(settings, scheduleName ? `bolus[${scheduleName}].amountMaximum.value` : 'bolus.amountMaximum.value');
-  let insulinDurationUnits = _.get(settings, scheduleName ? `bolus[${scheduleName}].calculator.insulin.units` : 'bolus.calculator.insulin.units');
-  let insulinDuration = _.get(settings, scheduleName ? `bolus[${scheduleName}].calculator.insulin.duration` : 'bolus.calculator.insulin.duration');
+  const basal = scheduleName ? settings?.basal?.[scheduleName] : settings?.basal;
+  const bolus = scheduleName
+    ? settings?.boluses?.[scheduleName] ?? settings?.bolus?.[scheduleName]
+    : settings?.bolus;
+  const maxBasal = basal?.rateMaximum?.value;
+  const maxBolus = bolus?.amountMaximum?.value;
+  let insulinDurationUnits = bolus?.calculator?.insulin?.units;
+  let insulinDuration = bolus?.calculator?.insulin?.duration;
 
   if (_.includes(['diy loop', 'trio', 'tidepool loop', 'twiist'], manufacturer)) {
     insulinDuration = _.get(settings, 'insulinModel.actionDuration');

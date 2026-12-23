@@ -187,6 +187,24 @@ describe('[settings] text data utils', () => {
     });
   });
 
+  describe('tandemText insulin settings', () => {
+    it('should include insulin settings stored in `boluses`', () => {
+      const { bolus, ...withoutBolus } = tandemMultirateData;
+      const boluses = {
+        ...bolus,
+        Normal: {
+          amountMaximum: { units: 'Units', value: 25 },
+          calculator: { enabled: true, insulin: { duration: 245, units: 'minutes' } },
+          extended: { enabled: true },
+        },
+      };
+      const text = textData.tandemText(patient, { ...withoutBolus, boluses }, MGDL_UNITS);
+
+      expect(text).to.include('25 U');
+      expect(text).to.include('4:05 hrs');
+    });
+  });
+
   describe('tandemText device block', () => {
     const serial = tandemMultirateData.deviceSerialNumber;
     const tandemDevice = { id: 'tandemCIQ10003541234567', label: 'Tandem 1000354', serialNumber: serial };
