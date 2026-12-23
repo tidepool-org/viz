@@ -1864,6 +1864,8 @@ export class DataUtil {
       return {
         bgm: _.includes(allDeviceTags, 'bgm'),
         cgm: _.includes(allDeviceTags, 'cgm'),
+        fromTandemAccount: labelingUpload?.dataSetType === 'continuous'
+          && _.get(labelingUpload, 'deviceManufacturers.0') === 'Tandem',
         hasPumpSettings: !!pumpSettingsForDevice,
         oneMinCgmSampleInterval: _.some(deviceUploads, isOneMinCGMSampleIntervalDevice),
         id: deviceId,

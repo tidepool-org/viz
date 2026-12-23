@@ -18,7 +18,7 @@
 /* eslint no-console:0 */
 
 import React from 'react';
-import { render as rtlRender, cleanup, fireEvent } from '@testing-library/react/pure';
+import { render as rtlRender, cleanup, fireEvent, screen } from '@testing-library/react/pure';
 
 import Tandem from '../../../src/components/settings/Tandem';
 import styles from '../../../src/components/settings/Tandem.css';
@@ -228,6 +228,24 @@ describe('Tandem', () => {
       assert.equal(flatrateData.bolus[flatrateData.activeSchedule].calculator.insulin.duration, 245);
       expect(rows[1].textContent).contains('4:05 hrs');
     });
+  });
+
+  it('should surface insulin settings stored in `boluses`', () => {
+    cleanup();
+    const { bolus, ...withoutBolus } = multirateData;
+    const boluses = {
+      ...bolus,
+      Normal: {
+        amountMaximum: { units: 'Units', value: 25 },
+        calculator: { enabled: true, insulin: { duration: 245, units: 'minutes' } },
+        extended: { enabled: true },
+      },
+    };
+    rtlRender(
+      <Tandem {...props} pumpSettings={{ ...withoutBolus, boluses }} />
+    );
+    expect(screen.getByText('25 U')).to.exist;
+    expect(screen.getByText('4:05 hrs')).to.exist;
   });
 
   describe('Tandem C-IQ annotation', () => {

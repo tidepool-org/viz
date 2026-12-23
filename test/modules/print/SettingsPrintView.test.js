@@ -144,11 +144,12 @@ describe('SettingsPrintView', () => {
     },
   ];
 
-  const createRenderer = (settings = data.animasFlatrate, renderOpts = opts, bgUnits = MGDL_UNITS) => {
+  const createRenderer = (settings = data.animasFlatrate, renderOpts = opts, bgUnits = MGDL_UNITS, metaDataDevices) => {
     const renderData = {
       bgPrefs: bgPrefs[bgUnits],
       timePrefs,
       metaData: {
+        devices: metaDataDevices,
         latestPumpUpload: {
           manufacturer: _.lowerCase(settings.source),
           settings,
@@ -395,6 +396,29 @@ describe('SettingsPrintView', () => {
       Renderer.renderDeviceMeta();
 
       sinon.assert.calledWith(Renderer.doc.text, 'Tandem');
+    });
+
+    describe('with a USB and a cloud device sharing the serial number', () => {
+      const serial = data.tandemMultirate.deviceSerialNumber;
+      const usbDevice = { id: 'tandemCIQ10003541234567', label: 'Tandem 1000354', serialNumber: serial };
+      const cloudDevice = { ...usbDevice, id: `tandemCIQcloud:${serial}`, fromTandemAccount: true };
+
+      const renderedName = (deviceId, metaDataDevices) => {
+        doc = new Doc({ margin: MARGIN });
+        createRenderer({ ...data.tandemMultirate, deviceId }, opts, MGDL_UNITS, metaDataDevices).renderDeviceMeta();
+        return doc.text.firstCall.args[0];
+      };
+
+      _.each({ 'USB first': [usbDevice, cloudDevice], 'cloud first': [cloudDevice, usbDevice] }, (pair, order) => {
+        it(`should name the device the settings came from, ${order}`, () => {
+          expect(renderedName(usbDevice.id, pair)).to.equal('Tandem 1000354');
+          expect(renderedName(cloudDevice.id, pair)).to.equal('Tandem 1000354 (from Tandem Account)');
+        });
+      });
+
+      it('should name the device sharing the serial number when no device has the settings\' id', () => {
+        expect(renderedName('otherDeviceId', [cloudDevice])).to.equal('Tandem 1000354 (from Tandem Account)');
+      });
     });
 
     it('should reset text styles and move down when complete', () => {
@@ -823,6 +847,30 @@ describe('SettingsPrintView', () => {
       ], [
         { setting: 'Max Bolus', value: '12 U' },
         { setting: 'Insulin Duration', value: '5 hrs' },
+      ]);
+    });
+
+    it('should render Tandem insulin settings stored in `boluses`', () => {
+      const { bolus, ...withoutBolus } = data.tandemMultirate;
+      const boluses = {
+        ...bolus,
+        Normal: {
+          amountMaximum: { units: 'Units', value: 25 },
+          calculator: { enabled: true, insulin: { duration: 245, units: 'minutes' } },
+          extended: { enabled: true },
+        },
+      };
+      const settings = { ...withoutBolus, boluses };
+      Renderer = createRenderer(settings);
+      Renderer.layoutColumns = { activeIndex: 0 };
+      sinon.stub(Renderer, 'renderTable');
+      sinon.stub(Renderer, 'updateLayoutColumnPosition');
+      sinon.stub(Renderer, 'getActiveColumnWidth').returns(300);
+      Renderer.renderInsulinSettings(settings, 'Normal');
+
+      sinon.assert.calledWith(Renderer.renderTable, sinon.match.array, [
+        { setting: 'Max Bolus', value: '25 U' },
+        { setting: 'Insulin Duration', value: '4:05 hrs' },
       ]);
     });
 

@@ -1965,6 +1965,18 @@ describe('PrintView', () => {
     });
   });
 
+  describe('generateDeviceNamesHeader', () => {
+    it('should measure the device names in the bold font they print in, and leave the regular font set', () => {
+      Renderer.reportDevices = [{ id: 'pump', deviceName: 'Pump' }];
+      Renderer.generateDeviceNamesHeader();
+
+      const fontBefore = measureCall => _.findLast(Renderer.doc.font.getCalls(), call => call.calledBefore(measureCall));
+      expect(fontBefore(Renderer.doc.widthOfString.lastCall).args[0]).to.equal(Renderer.font);
+      expect(fontBefore(Renderer.doc.heightOfString.lastCall).args[0]).to.equal(Renderer.boldFont);
+      expect(Renderer.doc.font.lastCall.args[0]).to.equal(Renderer.font);
+    });
+  });
+
   describe('renderTitle', () => {
     it('should be a function', () => {
       expect(Renderer.renderTitle).to.be.a('function');
