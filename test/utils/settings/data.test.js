@@ -514,5 +514,49 @@ describe('[settings] data utils', () => {
         ],
       });
     });
+
+    describe('Tandem settings with `boluses`', () => {
+      const { bolus, ...withoutBolus } = tandemMultirateData;
+      const profileBolus = {
+        amountMaximum: { units: 'Units', value: 25 },
+        calculator: { enabled: true, insulin: { duration: 245, units: 'minutes' } },
+        extended: { enabled: true },
+      };
+      const rows = (settings, scheduleName) => data.insulinSettings(settings, 'tandem', scheduleName).rows;
+      const profileBolusRows = [
+        { setting: 'Max Bolus', value: '25 U' },
+        { setting: 'Insulin Duration', value: '4:05 hrs' },
+      ];
+
+      it('should read a profile from `boluses` when there is no `bolus`', () => {
+        expect(rows({ ...withoutBolus, boluses: { Normal: profileBolus } }, 'Normal')).to.eql(profileBolusRows);
+      });
+
+      it('should prefer `boluses` over `bolus`', () => {
+        expect(rows({ ...withoutBolus, bolus, boluses: { Normal: profileBolus } }, 'Normal')).to.eql(profileBolusRows);
+      });
+
+      it('should fall back to `bolus` for a profile missing from `boluses`', () => {
+        expect(rows({ ...withoutBolus, bolus, boluses: { Normal: profileBolus } }, 'Sick')).to.eql([
+          { setting: 'Max Bolus', value: '10 U' },
+          { setting: 'Insulin Duration', value: '4 hrs' },
+        ]);
+      });
+
+      _.each(['boluses', 'bolus'], field => {
+        _.each(['Work Week', '1.5 Basal'], name => {
+          it(`should read a profile named "${name}" from \`${field}\``, () => {
+            expect(rows({ ...withoutBolus, [field]: { [name]: profileBolus } }, name)).to.eql(profileBolusRows);
+          });
+        });
+      });
+
+      it('should show placeholders when a profile has no max bolus or calculator', () => {
+        expect(rows({ ...withoutBolus, boluses: { Normal: {} } }, 'Normal')).to.eql([
+          { setting: 'Max Bolus', value: '-' },
+          { setting: 'Insulin Duration', value: '-' },
+        ]);
+      });
+    });
   });
 });

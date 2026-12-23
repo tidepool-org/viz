@@ -850,6 +850,30 @@ describe('SettingsPrintView', () => {
       ]);
     });
 
+    it('should render Tandem insulin settings stored in `boluses`', () => {
+      const { bolus, ...withoutBolus } = data.tandemMultirate;
+      const boluses = {
+        ...bolus,
+        Normal: {
+          amountMaximum: { units: 'Units', value: 25 },
+          calculator: { enabled: true, insulin: { duration: 245, units: 'minutes' } },
+          extended: { enabled: true },
+        },
+      };
+      const settings = { ...withoutBolus, boluses };
+      Renderer = createRenderer(settings);
+      Renderer.layoutColumns = { activeIndex: 0 };
+      sinon.stub(Renderer, 'renderTable');
+      sinon.stub(Renderer, 'updateLayoutColumnPosition');
+      sinon.stub(Renderer, 'getActiveColumnWidth').returns(300);
+      Renderer.renderInsulinSettings(settings, 'Normal');
+
+      sinon.assert.calledWith(Renderer.renderTable, sinon.match.array, [
+        { setting: 'Max Bolus', value: '25 U' },
+        { setting: 'Insulin Duration', value: '4:05 hrs' },
+      ]);
+    });
+
     it('should render non-Tandem insulin settings', () => {
       Renderer = createRenderer(data.omnipodMultirate);
       Renderer.layoutColumns = { activeIndex: 0 };
