@@ -331,6 +331,19 @@ describe('SettingsPrintView', () => {
       sinon.assert.calledOnce(Renderer.renderTandemProfiles);
     });
 
+    it('should render AAPS settings as Tandem profiles', () => {
+      Renderer = createRenderer({ ...data.tandemMultirate, source: 'AAPS' });
+
+      sinon.stub(Renderer, 'renderDeviceMeta');
+      sinon.stub(Renderer, 'renderTandemProfiles');
+
+      Renderer.render();
+
+      expect(Renderer.isTandem).to.be.true;
+      sinon.assert.calledOnce(Renderer.renderDeviceMeta);
+      sinon.assert.calledOnce(Renderer.renderTandemProfiles);
+    });
+
     it('should call renderTherapySettings for Loop devices', () => {
       Renderer = createRenderer(data.loopMultirate);
 

@@ -37,7 +37,7 @@ import {
 } from '../../utils/settings/nonTandemData';
 
 import { getPumpVocabulary, getDeviceName, isControlIQ, isLoop, isTrio } from '../../utils/device';
-import { INSULIN_MODEL_LABELS, SUPPORTED_NON_TANDEM_PUMPS } from '../../utils/constants';
+import { INSULIN_MODEL_LABELS, SUPPORTED_NON_TANDEM_PUMPS, TANDEM_LAYOUT_PUMPS } from '../../utils/constants';
 
 import {
   basalSchedules as profileSchedules,
@@ -50,7 +50,7 @@ class SettingsPrintView extends PrintView {
   constructor(doc, data, opts) {
     super(doc, data, opts);
 
-    this.isTandem = this.manufacturer === 'tandem';
+    this.isTandem = _.includes(TANDEM_LAYOUT_PUMPS, this.manufacturer);
     this.deviceMeta = getDeviceMeta(this.latestPumpUpload.settings, this.timePrefs);
     this.deviceLabels = getPumpVocabulary(this.manufacturer);
 

@@ -25,7 +25,7 @@ import ClipboardButton from '../common/controls/ClipboardButton';
 import Header from './common/Header';
 import Table from './common/Table';
 import CollapsibleContainer from './common/CollapsibleContainer';
-import { MGDL_UNITS, MMOLL_UNITS } from '../../utils/constants';
+import { MGDL_UNITS, MMOLL_UNITS, TANDEM_LAYOUT_PUMPS } from '../../utils/constants';
 import { deviceName, insulinSettings } from '../../utils/settings/data';
 import * as tandemData from '../../utils/settings/tandemData';
 import { tandemText } from '../../utils/settings/textData';
@@ -48,6 +48,7 @@ const Tandem = (props) => {
     toggleProfileExpansion,
     user,
     deviceDisplayName,
+    deviceKey,
   } = props;
 
   function openSection(sectionName) {
@@ -60,7 +61,7 @@ const Tandem = (props) => {
     const {
       rows: settingsRows,
       columns: settingsColumns,
-    } = insulinSettings(pumpSettings, 'tandem', schedule.name);
+    } = insulinSettings(pumpSettings, deviceKey, schedule.name);
 
     return (
       <div className="settings-table-container" key={basal.scheduleName}>
@@ -116,7 +117,7 @@ const Tandem = (props) => {
             patient || user,
             pumpSettings,
             bgUnits,
-            { copyAsTextMetadata, metaData }
+            { copyAsTextMetadata, metaData, manufacturer: deviceKey }
           )}
         />
       </div>
@@ -136,7 +137,7 @@ Tandem.propTypes = {
     sites: PropTypes.array,
   }),
   copySettingsClicked: PropTypes.func.isRequired,
-  deviceKey: PropTypes.oneOf(['tandem']).isRequired,
+  deviceKey: PropTypes.oneOf(TANDEM_LAYOUT_PUMPS).isRequired,
   deviceDisplayName: PropTypes.string.isRequired,
   metaData: PropTypes.object,
   openedSections: PropTypes.object.isRequired,

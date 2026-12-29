@@ -58,6 +58,15 @@ const builders = [
     deviceDisplayName: 'Tandem',
     lastTableHeading: 'Insulin Settings',
   },
+  {
+    label: 'tandemText (aaps)',
+    settings: tandemMultirateData,
+    buildText: (opts, settings = tandemMultirateData) => textData.tandemText(
+      patient, settings, MGDL_UNITS, { ...opts, manufacturer: 'aaps' }
+    ),
+    deviceDisplayName: 'AAPS',
+    lastTableHeading: 'Insulin Settings',
+  },
 ];
 
 const deviceBlockHeading = '\nDevice\n';

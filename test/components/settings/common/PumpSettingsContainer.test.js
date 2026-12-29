@@ -255,6 +255,21 @@ describe('PumpSettingsContainer', () => {
         expect(container.querySelectorAll('[data-testid="Tandem"]')).to.have.length(1);
       });
 
+      it('should render `Tandem` named AAPS for manufacturerKey of `aaps`', () => {
+        const manufacturerKey = 'aaps';
+        const { container } = rtlRender(
+          <PumpSettingsContainer
+            {...props}
+            manufacturerKey={manufacturerKey}
+            pumpSettings={tandemSettings}
+            settingsState={touched(tandemSettings, manufacturerKey)}
+          />
+        );
+        expect(container.querySelectorAll('[data-testid="Tandem"]')).to.have.length(1);
+        expect(mockTandemProps.deviceKey).to.equal('aaps');
+        expect(mockTandemProps.deviceDisplayName).to.equal('AAPS');
+      });
+
       it('should render `NonTandem` for manufacturerKey of `microtech`', () => {
         const manufacturerKey = 'microtech';
         const { container } = rtlRender(

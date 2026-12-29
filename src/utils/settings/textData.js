@@ -123,11 +123,12 @@ export function nonTandemText(patient, settings, units, manufacturer, opts = {})
  * @param  {Object} [opts]      optional inputs for the document header
  * @param  {Object} [opts.copyAsTextMetadata] header fields: diagnosisTypeLabel, patientTags, sites
  * @param  {Object} [opts.metaData] upload metaData carrying devices
+ * @param  {String} [opts.manufacturer] manufacturer key of a device using the Tandem layout; defaults to tandem
  *
  * @return {String}             tandem settings as a string table
  */
 export function tandemText(patient, settings, units, opts = {}) {
-  const { copyAsTextMetadata, metaData } = opts;
+  const { copyAsTextMetadata, metaData, manufacturer = 'tandem' } = opts;
   const textUtil = new TextUtil(patient, undefined, undefined, copyAsTextMetadata);
   let settingsString = textUtil.buildDocumentHeader('Device Settings');
 
@@ -138,7 +139,7 @@ export function tandemText(patient, settings, units, opts = {}) {
 
   _.map(tandemData.basalSchedules(settings), (schedule) => {
     const basal = tandemData.basal(schedule, settings, units, styles);
-    const { rows, columns } = insulinSettings(settings, 'tandem', schedule.name);
+    const { rows, columns } = insulinSettings(settings, manufacturer, schedule.name);
 
     settingsString += textUtil.buildTextTable(
       basal.scheduleName,
@@ -155,7 +156,7 @@ export function tandemText(patient, settings, units, opts = {}) {
   });
 
   settingsString += textUtil.buildTextLine(`\n${t('Device')}`);
-  settingsString += textUtil.buildTextLine(displayedDeviceName(metaData, settings, 'tandem'));
+  settingsString += textUtil.buildTextLine(displayedDeviceName(metaData, settings, manufacturer));
 
   return settingsString;
 }
